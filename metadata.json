@@ -1,0 +1,6 @@
+{
+  "name": "PlacePrep AI",
+  "description": "Multi-tenant college placement preparation, technical assessment, coding practice, and recruitment management platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
