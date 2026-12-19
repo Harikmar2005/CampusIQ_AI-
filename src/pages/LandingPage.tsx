@@ -15,9 +15,9 @@ export function LandingPage({ onNavigate, isSignedIn }: LandingPageProps) {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Bar Contract: 3 zones separated by gap-8 */}
+      {/* Top Bar Contract: 3 zones */}
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-15 max-w-[1440px] items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6 lg:gap-8 lg:px-8">
           <button
             type="button"
             onClick={() => onNavigate('/')}
@@ -70,8 +70,8 @@ export function LandingPage({ onNavigate, isSignedIn }: LandingPageProps) {
 
       {/* Hero Split */}
       <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12">
+        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+          <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
             <div className="flex flex-col justify-center lg:col-span-6">
               <p className="text-xs font-semibold tracking-wide text-indigo-700">
                 Multi-Tenant Campus Placement Infrastructure
@@ -142,29 +142,29 @@ export function LandingPage({ onNavigate, isSignedIn }: LandingPageProps) {
           </div>
 
           {/* 4-column Architectural KPI Strip below hero split */}
-          <div className="mt-12 grid grid-cols-2 gap-4 border-t border-slate-200 pt-8 sm:grid-cols-4">
-            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-              <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">4</p>
-              <p className="mt-1 text-xs font-medium text-slate-600">
+          <div className="mt-8 grid grid-cols-2 gap-3 border-t border-slate-200 pt-6 sm:gap-4 lg:grid-cols-4">
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+              <p className="font-mono text-xl sm:text-2xl font-semibold text-slate-900 tabular-nums">4</p>
+              <p className="mt-0.5 text-xs font-medium text-slate-600">
                 Isolated Role Workspaces (Student, Trainer, Officer, Admin)
               </p>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-              <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">5</p>
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Sandboxed Coding Languages via Judge0 Adapter
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+              <p className="font-mono text-xl sm:text-2xl font-semibold text-slate-900 tabular-nums">106</p>
+              <p className="mt-0.5 text-xs font-medium text-slate-600">
+                Structured Aptitude Topics Across 6 Placement Subjects
               </p>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-              <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">29</p>
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Normalized PostgreSQL Tables with UUID & Tenant Keys
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+              <p className="font-mono text-xl sm:text-2xl font-semibold text-slate-900 tabular-nums">46</p>
+              <p className="mt-0.5 text-xs font-medium text-slate-600">
+                Normalized PostgreSQL Tables with UUID &amp; Tenant Keys
               </p>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
-              <p className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">100%</p>
-              <p className="mt-1 text-xs font-medium text-slate-600">
-                Deterministic Scoring & Drive Eligibility Rules
+            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+              <p className="font-mono text-xl sm:text-2xl font-semibold text-slate-900 tabular-nums">100%</p>
+              <p className="mt-0.5 text-xs font-medium text-slate-600">
+                Deterministic Scoring &amp; Drive Eligibility Rules
               </p>
             </div>
           </div>
@@ -172,7 +172,7 @@ export function LandingPage({ onNavigate, isSignedIn }: LandingPageProps) {
       </section>
 
       {/* Core Modules Bento Grid */}
-      <section id="modules" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section id="modules" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
         <div className="max-w-2xl">
           <h2 className="font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Integrated Preparation & Campus Placement Modules
@@ -244,8 +244,8 @@ export function LandingPage({ onNavigate, isSignedIn }: LandingPageProps) {
       </section>
 
       {/* Role-Specific Workflows */}
-      <section id="roles" className="border-y border-slate-200 bg-white py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <section id="roles" className="border-y border-slate-200 bg-white py-10 lg:py-12">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <h2 className="font-['Plus_Jakarta_Sans'] text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Purpose-Built Workspaces by Role
@@ -371,8 +371,8 @@ export function LandingPage({ onNavigate, isSignedIn }: LandingPageProps) {
       </section>
 
       {/* Architecture & Security Section */}
-      <section id="architecture" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="rounded-xl border border-slate-200 bg-slate-900 p-8 text-white sm:p-10">
+      <section id="architecture" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+        <div className="rounded-xl border border-slate-200 bg-slate-900 p-6 text-white sm:p-8">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <div className="flex items-center gap-2 text-xs font-medium text-indigo-300">
@@ -403,8 +403,8 @@ export function LandingPage({ onNavigate, isSignedIn }: LandingPageProps) {
       </section>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-slate-200 bg-white py-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+      <footer className="border-t border-slate-200 bg-white py-6">
+        <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 px-4 text-xs text-slate-500 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <span className="font-['Plus_Jakarta_Sans'] text-sm font-semibold text-slate-900">
             PlacePrep AI
           </span>

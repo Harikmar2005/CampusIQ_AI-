@@ -470,12 +470,12 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Topic Lesson Header */}
       <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-            <div className="space-y-2">
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-start">
+            <div className="space-y-1.5 min-w-0">
               <button
                 type="button"
                 onClick={onBack}
@@ -487,10 +487,10 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
               <p className="text-xs font-medium text-slate-500">
                 {data.subject?.name} · {data.topic.difficulty} · {data.topic.estimatedMinutes} min
               </p>
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                 {data.topic.name}
               </h2>
-              <p className="text-sm text-slate-600">{data.topic.summary}</p>
+              <p className="max-w-[72ch] text-xs sm:text-sm text-slate-600">{data.topic.summary}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -541,31 +541,31 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
         </TabsList>
 
         {/* 1. Lesson, Formulas, Shortcuts, Solved Examples, Resources */}
-        <TabsContent value="lesson" className="space-y-6">
+        <TabsContent value="lesson" className="space-y-4">
           {data.lesson && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               <Card className="lg:col-span-7">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <BookOpen className="h-5 w-5 text-indigo-600" />
+                    <BookOpen className="h-4 w-4 text-indigo-600" />
                     <span>{data.lesson.title}</span>
                   </CardTitle>
                   <CardDescription>Introduction &amp; Concept Explanation</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-5">
-                  <div>
+                <CardContent className="space-y-4">
+                  <div className="max-w-[72ch]">
                     <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                       Introduction
                     </h4>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                    <p className="mt-1 text-sm leading-relaxed text-slate-700">
                       {data.lesson.introduction}
                     </p>
                   </div>
-                  <div>
+                  <div className="max-w-[72ch]">
                     <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                       Concept Explanation
                     </h4>
-                    <p className="mt-1.5 text-sm leading-relaxed text-slate-800">
+                    <p className="mt-1 text-sm leading-relaxed text-slate-800">
                       {data.lesson.conceptExplanation}
                     </p>
                   </div>
@@ -631,15 +631,15 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
           )}
 
           {/* Solved Examples & Lesson Resources */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <Card className="lg:col-span-8">
               <CardHeader>
                 <CardTitle>Solved Examples</CardTitle>
                 <CardDescription>Step-by-step walkthroughs before attempting practice sets</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3">
                 {data.examples.map((ex) => (
-                  <div key={ex.id} className="rounded-xl border border-slate-200 p-4">
+                  <div key={ex.id} className="rounded-lg border border-slate-200 p-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm font-semibold text-slate-900">{ex.title}</p>
                       <span className="text-xs font-medium text-slate-500">{ex.difficulty}</span>
@@ -677,9 +677,9 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
         </TabsContent>
 
         {/* 2. Tiered Practice Questions + AI Practice Generator */}
-        <TabsContent value="practice" className="space-y-6">
+        <TabsContent value="practice" className="space-y-4">
           <Card>
-            <CardContent className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center">
+            <CardContent className="flex flex-col justify-between gap-3 p-3.5 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-2">
                 {(['ALL', 'EASY', 'MEDIUM', 'HARD'] as const).map((lvl) => (
                   <button
@@ -734,12 +734,12 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
             </div>
           )}
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             {filteredQuestions.map((q, idx) => {
               const fb = questionFeedback[q.id];
               return (
                 <Card key={q.id}>
-                  <CardHeader className="pb-3">
+                  <CardHeader className="p-4 pb-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-semibold text-indigo-700">
                         Question {idx + 1} · {q.difficulty}
@@ -750,12 +750,12 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
                         )}
                       </span>
                     </div>
-                    <CardTitle className="mt-1 text-base font-medium leading-snug">
+                    <CardTitle className="mt-1 text-sm sm:text-[15px] font-medium leading-snug max-w-[76ch]">
                       {q.prompt}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <CardContent className="space-y-3 px-4 pb-4 pt-0">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {q.options.map((opt) => {
                         const selected = selectedOptions[q.id] === opt.id;
                         return (
@@ -765,7 +765,7 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
                             onClick={() =>
                               setSelectedOptions((prev) => ({ ...prev, [q.id]: opt.id }))
                             }
-                            className={`flex items-start gap-2.5 rounded-lg border p-3 text-left text-sm transition-colors cursor-pointer ${
+                            className={`flex items-start gap-2 rounded-lg border p-2.5 text-left text-xs sm:text-sm transition-colors cursor-pointer ${
                               selected
                                 ? 'border-indigo-600 bg-indigo-50/70 text-slate-900'
                                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -815,7 +815,7 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
         </TabsContent>
 
         {/* 3. Timed Practice & Topic Assessment */}
-        <TabsContent value="timed" className="space-y-6">
+        <TabsContent value="timed" className="space-y-4">
           <Card>
             <CardHeader>
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -953,7 +953,7 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
         </TabsContent>
 
         {/* 4. AI Tutor: Explain Concept + Progressive 3-Level Hints */}
-        <TabsContent value="ai-tutor" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <TabsContent value="ai-tutor" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

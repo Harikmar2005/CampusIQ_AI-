@@ -21,7 +21,21 @@
     --accent-foreground: 0 0% 100%;
     --border: 214 32% 91%;
     --ring: 243 75% 59%;
-    --radius: 0.5rem;
+    --radius: 0.75rem;
+
+    /* Layout & Density Tokens */
+    --sidebar-width: 250px;
+    --sidebar-collapsed-width: 72px;
+    --header-height: 60px;
+    --card-radius: 12px;
+    --space-page-desktop: 24px;
+    --space-page-tablet: 20px;
+    --space-page-mobile: 12px;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
   }
 
   body {
@@ -37,6 +51,15 @@
 
   code, pre, .font-mono {
     font-family: var(--font-mono);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 

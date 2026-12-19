@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { LogOut, Menu, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { Button } from '@/src/components/ui/button';
 import { useAuth } from '@/src/context/AuthContext';
@@ -19,6 +19,8 @@ interface DashboardShellProps {
   children: React.ReactNode;
 }
 
+const SIDEBAR_STORAGE_KEY = 'placeprep_sidebar_collapsed';
+
 export function DashboardShell({
   roleLabel,
   navItems,
@@ -29,39 +31,104 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const { user, college, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed));
+    } catch {
+      // Ignore storage errors inside restricted browsing contexts
+    }
+  }, [collapsed]);
 
   const activeNavLabel = navItems.find((n) => n.id === activeNavId)?.label ?? 'Overview';
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-slate-900 text-slate-100">
-      <div>
-        <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
-          <span className="font-['Plus_Jakarta_Sans'] text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0">
-            PlacePrep AI
-          </span>
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(false)}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden cursor-pointer"
-            aria-label="Close navigation menu"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+  const initials = (user?.fullName ?? 'U')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
 
-        <div className="border-b border-slate-800 px-5 py-4">
-          <p className="text-xs font-medium text-indigo-300">{roleLabel}</p>
-          <p className="mt-1 truncate text-sm font-medium text-white">
-            {college ? college.name : 'Platform Administration'}
-          </p>
-          {college && (
-            <p className="mt-0.5 text-xs text-slate-400 tabular-nums">
-              {college.code} · {college.city}
-            </p>
+  const renderSidebarContent = (isDesktopCollapsed: boolean, isMobileDrawer: boolean) => (
+    <div className="flex h-full flex-col justify-between bg-slate-900 text-slate-100 overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col">
+        {/* Brand Row + Collapse Toggle */}
+        <div
+          className={cn(
+            'flex h-[var(--header-height)] shrink-0 items-center border-b border-slate-800',
+            isDesktopCollapsed ? 'justify-center px-2' : 'justify-between px-4',
+          )}
+        >
+          {isDesktopCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              PP
+            </button>
+          ) : (
+            <span className="font-['Plus_Jakarta_Sans'] text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0">
+              PlacePrep AI
+            </span>
+          )}
+
+          {isMobileDrawer ? (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+              aria-label="Close navigation menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          ) : (
+            !isDesktopCollapsed && (
+              <button
+                type="button"
+                onClick={() => setCollapsed(true)}
+                title="Collapse sidebar"
+                aria-label="Collapse sidebar"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+            )
           )}
         </div>
 
-        <nav className="space-y-1 p-3" aria-label="Workspace navigation">
+        {/* Workspace / Tenant Context */}
+        {!isDesktopCollapsed && (
+          <div className="shrink-0 border-b border-slate-800 px-4 py-3">
+            <p className="truncate text-[11px] font-medium text-indigo-300">{roleLabel}</p>
+            <p className="mt-0.5 truncate text-xs font-semibold text-white">
+              {college ? college.name : 'Platform Administration'}
+            </p>
+            {college && (
+              <p className="mt-0.5 truncate text-[11px] text-slate-400 tabular-nums">
+                {college.code} · {college.city}
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Primary Navigation */}
+        <nav
+          className={cn(
+            'flex-1 overflow-y-auto overflow-x-hidden space-y-1',
+            isDesktopCollapsed ? 'p-2' : 'p-2.5',
+          )}
+          aria-label="Workspace navigation"
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = item.id === activeNavId;
@@ -69,50 +136,86 @@ export function DashboardShell({
               <button
                 key={item.id}
                 type="button"
+                title={isDesktopCollapsed ? item.label : undefined}
+                aria-label={item.label}
+                aria-current={active ? 'page' : undefined}
                 onClick={() => {
                   onSelectNav(item.id);
                   setMobileMenuOpen(false);
                 }}
                 className={cn(
-                  'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer min-h-[44px]',
+                  'flex w-full items-center rounded-lg text-sm font-medium transition-colors duration-150 whitespace-nowrap cursor-pointer min-h-[40px]',
+                  isMobileDrawer && 'min-h-[44px]',
+                  isDesktopCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3 text-left',
                   active
                     ? 'bg-indigo-600 text-white'
                     : 'text-slate-300 hover:bg-slate-800/80 hover:text-white',
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                {!isDesktopCollapsed && <span className="truncate text-[13px]">{item.label}</span>}
               </button>
             );
           })}
         </nav>
       </div>
 
-      <div className="border-t border-slate-800 p-4">
-        <div className="mb-3 px-1">
-          <p className="truncate text-sm font-medium text-white">{user?.fullName}</p>
-          <p className="truncate text-xs text-slate-400">{user?.email}</p>
-        </div>
+      {/* Footer: Expand Toggle (when collapsed) + Account + Sign Out */}
+      <div className={cn('shrink-0 border-t border-slate-800', isDesktopCollapsed ? 'p-2' : 'p-3')}>
+        {isDesktopCollapsed && !isMobileDrawer && (
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            title="Expand sidebar"
+            aria-label="Expand sidebar"
+            className="mb-2 flex w-full items-center justify-center rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer min-h-[38px]"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+        )}
+
+        {!isDesktopCollapsed && (
+          <div className="mb-2.5 flex items-center gap-2.5 px-1">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-indigo-600/90 text-[11px] font-semibold text-white">
+              {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-white">{user?.fullName}</p>
+              <p className="truncate text-[11px] text-slate-400">{user?.email}</p>
+            </div>
+          </div>
+        )}
+
         <button
           type="button"
+          title={isDesktopCollapsed ? 'Sign out' : undefined}
+          aria-label="Sign out"
           onClick={() => void signOut()}
-          className="flex w-full items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer min-h-[40px]"
+          className={cn(
+            'flex w-full items-center rounded-lg border border-slate-700 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800 hover:text-white cursor-pointer min-h-[36px]',
+            isDesktopCollapsed ? 'justify-center px-0' : 'gap-2 px-3',
+          )}
         >
           <LogOut className="h-4 w-4 shrink-0" />
-          <span>Sign out</span>
+          {!isDesktopCollapsed && <span>Sign out</span>}
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-slate-200 lg:block">
-        <div className="sticky top-0 h-screen">{sidebarContent}</div>
+    <div className="flex min-h-screen w-full bg-slate-50 text-slate-900 overflow-x-clip">
+      {/* Desktop Collapsible Sticky Sidebar */}
+      <aside
+        className="hidden shrink-0 border-r border-slate-200 transition-[width] duration-200 lg:block"
+        style={{
+          width: collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
+        }}
+      >
+        <div className="sticky top-0 h-screen">{renderSidebarContent(collapsed, false)}</div>
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile & Tablet Responsive Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
@@ -120,26 +223,29 @@ export function DashboardShell({
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-72 max-w-[85vw]">{sidebarContent}</div>
+          <div className="relative z-10 w-[264px] max-w-[85vw]">
+            {renderSidebarContent(false, true)}
+          </div>
         </div>
       )}
 
       {/* Main Content Viewport */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-[var(--header-height)] items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 sm:px-5 lg:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Button
               type="button"
               variant="outline"
               size="icon"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden"
+              className="h-9 w-9 lg:hidden"
               aria-label="Open navigation menu"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4 w-4" />
             </Button>
-            <div className="flex min-w-0 items-center gap-2 text-sm">
-              <span className="hidden text-slate-500 sm:inline">{roleLabel}</span>
+
+            <div className="flex min-w-0 items-center gap-1.5 text-sm">
+              <span className="hidden truncate text-slate-500 sm:inline">{roleLabel}</span>
               <span className="hidden text-slate-300 sm:inline" aria-hidden="true">
                 /
               </span>
@@ -147,12 +253,20 @@ export function DashboardShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {primaryAction}
+            <div
+              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-900 text-[11px] font-semibold text-white sm:flex"
+              title={user?.fullName || 'Account'}
+            >
+              {initials}
+            </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 p-3 sm:p-5 lg:p-6">
+          {children}
+        </main>
       </div>
     </div>
   );

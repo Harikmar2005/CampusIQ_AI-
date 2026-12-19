@@ -185,13 +185,13 @@ export function PlacementDashboard() {
       }
     >
       {loading ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-28 w-full" />
+              <Skeleton key={i} className="h-24 w-full" />
             ))}
           </div>
-          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-60 w-full" />
         </div>
       ) : error ? (
         <Card>
@@ -206,60 +206,60 @@ export function PlacementDashboard() {
           </CardContent>
         </Card>
       ) : data ? (
-        <div className="space-y-8">
-          <div className="border-b border-slate-200 pb-6">
+        <div className="space-y-5">
+          <div className="border-b border-slate-200 pb-4">
             <p className="text-xs font-medium text-indigo-700">
               {data.college?.name} · {data.college?.code}
             </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-              Campus Placement & Recruitment Operations
+            <h1 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Campus Placement &amp; Recruitment Operations
             </h1>
           </div>
 
           {activeNav === 'overview' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Registered Students</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Registered Students</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.metrics.studentCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Across {data.metrics.batchCount} active batches
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Open Drives</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Open Drives</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.metrics.activeDriveCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Accepting eligible applications
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Drive Applications</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Drive Applications</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.metrics.applicationCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Total verified submissions
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>College Assessments</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">College Assessments</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.metrics.assessmentCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Active cohort evaluations
                   </CardContent>
                 </Card>
@@ -273,35 +273,35 @@ export function PlacementDashboard() {
                       Tenant-wide learning momentum, daily mission completion, and top performers
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-                      <div className="rounded-lg border border-slate-200 p-3.5">
+                  <CardContent className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                      <div className="rounded-lg border border-slate-200 p-3">
                         <p className="text-xs text-slate-500">Avg Topic Mastery</p>
-                        <p className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
+                        <p className="mt-0.5 font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                           {data.aptitudeAnalytics.avgMasteryPercent}%
                         </p>
                       </div>
-                      <div className="rounded-lg border border-slate-200 p-3.5">
-                        <p className="text-xs text-slate-500">Mission Completion Today</p>
-                        <p className="mt-1 font-mono text-xl font-bold text-indigo-700 tabular-nums">
+                      <div className="rounded-lg border border-slate-200 p-3">
+                        <p className="text-xs text-slate-500">Missions Today</p>
+                        <p className="mt-0.5 font-mono text-lg sm:text-xl font-bold text-indigo-700 tabular-nums">
                           {data.aptitudeAnalytics.dailyMissionCompletionRate}%
                         </p>
                       </div>
-                      <div className="rounded-lg border border-slate-200 p-3.5">
+                      <div className="rounded-lg border border-slate-200 p-3">
                         <p className="text-xs text-slate-500">Active Streaks</p>
-                        <p className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
+                        <p className="mt-0.5 font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                           {data.aptitudeAnalytics.activeStreakStudents}
                         </p>
                       </div>
-                      <div className="rounded-lg border border-slate-200 p-3.5">
+                      <div className="rounded-lg border border-slate-200 p-3">
                         <p className="text-xs text-slate-500">Topics Mastered</p>
-                        <p className="mt-1 font-mono text-xl font-bold text-emerald-700 tabular-nums">
+                        <p className="mt-0.5 font-mono text-lg sm:text-xl font-bold text-emerald-700 tabular-nums">
                           {data.aptitudeAnalytics.masteredTopicsTotal}
                         </p>
                       </div>
-                      <div className="rounded-lg border border-slate-200 p-3.5">
+                      <div className="col-span-2 sm:col-span-1 rounded-lg border border-slate-200 p-3">
                         <p className="text-xs text-slate-500">Total College XP</p>
-                        <p className="mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums">
+                        <p className="mt-0.5 font-mono text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
                           {data.aptitudeAnalytics.totalCollegeXp}
                         </p>
                       </div>
@@ -363,32 +363,32 @@ export function PlacementDashboard() {
                     <table className="w-full text-left text-sm">
                       <thead>
                         <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
-                          <th className="py-2.5 pr-4">Company & Role</th>
-                          <th className="py-2.5 pr-4">Location</th>
-                          <th className="py-2.5 pr-4 text-right">CTC</th>
-                          <th className="py-2.5 pr-4 text-right">Min CGPA</th>
-                          <th className="py-2.5 pr-4 text-right">Batch</th>
-                          <th className="py-2.5">Status</th>
+                          <th className="py-1.5 pr-4">Company &amp; Role</th>
+                          <th className="py-1.5 pr-4">Location</th>
+                          <th className="py-1.5 pr-4 text-right">CTC</th>
+                          <th className="py-1.5 pr-4 text-right">Min CGPA</th>
+                          <th className="py-1.5 pr-4 text-right">Batch</th>
+                          <th className="py-1.5">Status</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {data.drives.map((d) => (
                           <tr key={d.id}>
-                            <td className="py-3 pr-4">
+                            <td className="py-2 pr-4">
                               <p className="font-medium text-slate-900">{d.companyName}</p>
                               <p className="text-xs text-slate-500">{d.roleTitle}</p>
                             </td>
-                            <td className="py-3 pr-4 text-slate-600">{d.location}</td>
-                            <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-900">
+                            <td className="py-2 pr-4 text-slate-600">{d.location}</td>
+                            <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-900">
                               {d.ctcPackage}
                             </td>
-                            <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-600">
+                            <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-600">
                               {d.minCgpa}
                             </td>
-                            <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-600">
+                            <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-600">
                               {d.eligibleGraduationYear}
                             </td>
-                            <td className="py-3 text-xs font-medium text-indigo-700">{d.status}</td>
+                            <td className="py-2 text-xs font-medium text-indigo-700">{d.status}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -427,30 +427,30 @@ export function PlacementDashboard() {
                     <table className="w-full text-left text-sm">
                       <thead>
                         <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
-                          <th className="py-2.5 pr-4">Student</th>
-                          <th className="py-2.5 pr-4">Roll Number</th>
-                          <th className="py-2.5 pr-4 text-right">CGPA</th>
-                          <th className="py-2.5 pr-4 text-right">Backlogs</th>
-                          <th className="py-2.5 text-right">Readiness</th>
+                          <th className="py-1.5 pr-4">Student</th>
+                          <th className="py-1.5 pr-4">Roll Number</th>
+                          <th className="py-1.5 pr-4 text-right">CGPA</th>
+                          <th className="py-1.5 pr-4 text-right">Backlogs</th>
+                          <th className="py-1.5 text-right">Readiness</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {filteredRoster.map((s) => (
                           <tr key={s.id}>
-                            <td className="py-3 pr-4">
+                            <td className="py-2 pr-4">
                               <p className="font-medium text-slate-900">{s.fullName}</p>
                               <p className="text-xs text-slate-500">{s.email}</p>
                             </td>
-                            <td className="py-3 pr-4 font-mono tabular-nums text-slate-700">
+                            <td className="py-2 pr-4 font-mono tabular-nums text-slate-700">
                               {s.rollNumber}
                             </td>
-                            <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-700">
+                            <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-700">
                               {s.cgpa}
                             </td>
-                            <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-700">
+                            <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-700">
                               {s.activeBacklogs}
                             </td>
-                            <td className="py-3 text-right font-mono tabular-nums font-medium text-indigo-700">
+                            <td className="py-2 text-right font-mono tabular-nums font-medium text-indigo-700">
                               {s.readinessScore}%
                             </td>
                           </tr>
@@ -464,7 +464,7 @@ export function PlacementDashboard() {
           )}
 
           {activeNav === 'structure' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Card>
                 <CardHeader>
                   <CardTitle>Departments</CardTitle>

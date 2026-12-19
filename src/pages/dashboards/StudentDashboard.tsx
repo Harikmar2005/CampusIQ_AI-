@@ -10,11 +10,13 @@ import {
   MessageSquareText,
   RotateCcw,
   Square,
+  User,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { authFetch } from '@/src/lib/firebase';
 import { DashboardShell, type NavItem } from '@/src/components/layout/DashboardShell';
 import { AptitudeExplorerView } from '@/src/components/student/AptitudeExplorerView';
+import { CodingWorkspaceView } from '@/src/components/student/CodingWorkspaceView';
 import { MissionCentreView } from '@/src/components/student/MissionCentreView';
 import { RevisionCentreView } from '@/src/components/student/RevisionCentreView';
 import { TopicLessonView } from '@/src/components/student/TopicLessonView';
@@ -107,11 +109,13 @@ const navItems: NavItem[] = [
   { id: 'study-plan', label: 'Study Plan', icon: BookOpen },
   { id: 'ai-tutor', label: 'AI Tutor', icon: MessageSquareText },
   { id: 'drives', label: 'Placement Drives', icon: Briefcase },
+  { id: 'profile', label: 'Academic Profile', icon: User },
 ];
 
 export function StudentDashboard() {
   const [activeNav, setActiveNav] = useState('overview');
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
   const [data, setData] = useState<StudentDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -155,10 +159,12 @@ export function StudentDashboard() {
 
   const handleSelectNav = (navId: string) => {
     setSelectedTopicId(null);
+    setSelectedProblemId(null);
     setActiveNav(navId);
   };
 
   const handleOpenTopic = (topicId: string) => {
+    setSelectedProblemId(null);
     setSelectedTopicId(topicId);
     setActiveNav('aptitude');
   };
@@ -233,29 +239,35 @@ export function StudentDashboard() {
       activeNavId={activeNav}
       onSelectNav={handleSelectNav}
       primaryAction={
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => handleSelectNav('missions')}
+            className="hidden sm:inline-flex h-8 whitespace-nowrap"
           >
             Daily Missions
           </Button>
-          <Button type="button" size="sm" onClick={() => handleSelectNav('ai-tutor')}>
-            Open AI Tutor
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => handleSelectNav('ai-tutor')}
+            className="h-8 whitespace-nowrap"
+          >
+            AI Tutor
           </Button>
         </div>
       }
     >
       {loading ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-28 w-full" />
+              <Skeleton key={i} className="h-24 w-full" />
             ))}
           </div>
-          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-60 w-full" />
         </div>
       ) : error ? (
         <Card>
@@ -270,39 +282,41 @@ export function StudentDashboard() {
           </CardContent>
         </Card>
       ) : data ? (
-        <div className="space-y-8">
-          {/* Student Cohort Summary Header */}
-          <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-medium text-indigo-700">
-                {data.profile?.departmentName || 'Engineering Cohort'} ·{' '}
-                {data.profile?.batchName || 'Unassigned Batch'}
-              </p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                Placement Readiness &amp; Preparation
-              </h1>
-              <p className="mt-1 text-sm text-slate-500 tabular-nums">
-                Roll {data.profile?.rollNumber || 'N/A'} · CGPA {data.profile?.cgpa || '0.00'} ·
-                Target {data.profile?.targetRole || 'Software Engineer'}
-                {data.gamificationSummary && (
-                  <>
-                    {' '}
-                    · Lvl {data.gamificationSummary.level} ({data.gamificationSummary.totalXp} XP ·{' '}
-                    {data.gamificationSummary.currentDailyStreak}d streak)
-                  </>
-                )}
-              </p>
+        <div className="space-y-5">
+          {/* Student Cohort Summary Header (hidden inside full-height Coding IDE) */}
+          {!(activeNav === 'practice' && selectedProblemId) && (
+            <div className="flex flex-col justify-between gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-end">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-indigo-700">
+                  {data.profile?.departmentName || 'Engineering Cohort'} ·{' '}
+                  {data.profile?.batchName || 'Unassigned Batch'}
+                </p>
+                <h1 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                  Placement Readiness &amp; Preparation
+                </h1>
+                <p className="mt-0.5 text-xs sm:text-sm text-slate-500 tabular-nums">
+                  Roll {data.profile?.rollNumber || 'N/A'} · CGPA {data.profile?.cgpa || '0.00'} ·
+                  Target {data.profile?.targetRole || 'Software Engineer'}
+                  {data.gamificationSummary && (
+                    <>
+                      {' '}
+                      · L{data.gamificationSummary.level} ({data.gamificationSummary.totalXp} XP ·{' '}
+                      {data.gamificationSummary.currentDailyStreak}d streak)
+                    </>
+                  )}
+                </p>
+              </div>
+              <div className="text-left sm:text-right shrink-0">
+                <p className="text-[11px] sm:text-xs text-slate-500">Readiness Index</p>
+                <p className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums leading-tight">
+                  {data.readiness.overallScore}%
+                </p>
+                <p className="text-xs font-medium text-indigo-700">
+                  {data.readiness.tier.replace('_', ' ')}
+                </p>
+              </div>
             </div>
-            <div className="text-left sm:text-right">
-              <p className="text-xs text-slate-500">Deterministic Readiness Index</p>
-              <p className="font-mono text-3xl font-bold text-slate-900 tabular-nums">
-                {data.readiness.overallScore}%
-              </p>
-              <p className="text-xs font-medium text-indigo-700">
-                {data.readiness.tier.replace('_', ' ')}
-              </p>
-            </div>
-          </div>
+          )}
 
           {activeNav === 'missions' && (
             <MissionCentreView
@@ -336,12 +350,12 @@ export function StudentDashboard() {
           {activeNav === 'overview' && (
             <>
               <Card>
-                <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                  <div className="space-y-1">
+                <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                  <div className="space-y-0.5 min-w-0">
                     <p className="text-xs font-semibold text-indigo-700">
                       Daily Mission Centre · Complete Aptitude Syllabus (106 Topics)
                     </p>
-                    <p className="text-sm font-semibold text-slate-900 tabular-nums">
+                    <p className="text-xs sm:text-sm font-semibold text-slate-900 tabular-nums">
                       {data.gamificationSummary
                         ? `Level ${data.gamificationSummary.level} · ${data.gamificationSummary.totalXp} XP · ${data.gamificationSummary.currentDailyStreak}-day streak · ${data.gamificationSummary.missionsCompletedToday}/${data.gamificationSummary.missionsTotalToday} missions today`
                         : 'Launch today’s personalized aptitude, speed, revision, and coding missions'}
@@ -353,7 +367,7 @@ export function StudentDashboard() {
                       size="sm"
                       onClick={() => handleSelectNav('missions')}
                     >
-                      Open Daily Missions
+                      Daily Missions
                     </Button>
                     <Button
                       type="button"
@@ -361,65 +375,65 @@ export function StudentDashboard() {
                       variant="outline"
                       onClick={() => handleSelectNav('aptitude')}
                     >
-                      Explore 106 Topics
+                      106 Topics
                     </Button>
                   </div>
                 </CardContent>
               </Card>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Published Assessments</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Card className="flex flex-col justify-between">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Published Assessments</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.assessments.length}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Active cohort evaluations
                   </CardContent>
                 </Card>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Coding Problems</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                <Card className="flex flex-col justify-between">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Coding Problems</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.codingProblems.length}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
-                    Python, C, C++, Java, JavaScript
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                    Python, C, C++, Java, JS
                   </CardContent>
                 </Card>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Study Plan Tasks</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
-                      {data.studyPlanTasks.filter((t) => t.isCompleted).length} /{' '}
+                <Card className="flex flex-col justify-between">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Study Plan Tasks</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                      {data.studyPlanTasks.filter((t) => t.isCompleted).length}/
                       {data.studyPlanTasks.length}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Completed this cycle
                   </CardContent>
                 </Card>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Eligible Drives</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                <Card className="flex flex-col justify-between">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Eligible Drives</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.placementDrives.filter((d) => d.eligible).length}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
-                    Verified against CGPA &amp; backlogs
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                    CGPA &amp; backlog verified
                   </CardContent>
                 </Card>
               </div>
 
               {/* Readiness Breakdown + Upcoming Assessments */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <Card className="lg:col-span-5">
                   <CardHeader>
                     <CardTitle>Readiness Score Breakdown</CardTitle>
@@ -481,83 +495,87 @@ export function StudentDashboard() {
             </>
           )}
 
-          {activeNav === 'practice' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Published Cohort Assessments</CardTitle>
-                  <CardDescription>Timed aptitude and technical evaluations</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {data.assessments.length === 0 ? (
-                    <p className="text-sm text-slate-500">
-                      No published assessments for your college yet.
-                    </p>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {data.assessments.map((a) => (
-                        <div key={a.id} className="flex items-center justify-between gap-4 py-3">
-                          <div>
-                            <p className="text-sm font-medium text-slate-900">{a.title}</p>
-                            <p className="text-xs text-slate-500 tabular-nums">
-                              {a.assessmentType} · {a.durationMinutes} min · {a.totalMarks} marks
-                            </p>
+          {activeNav === 'practice' &&
+            (selectedProblemId ? (
+              <CodingWorkspaceView
+                problemId={selectedProblemId}
+                onBack={() => setSelectedProblemId(null)}
+                onProgressUpdated={() => void loadDashboard()}
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Published Cohort Assessments</CardTitle>
+                    <CardDescription>Timed aptitude and technical evaluations</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {data.assessments.length === 0 ? (
+                      <p className="text-xs sm:text-sm text-slate-500">
+                        No published assessments for your college yet.
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {data.assessments.map((a) => (
+                          <div key={a.id} className="flex items-center justify-between gap-3 py-2.5">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-slate-900">{a.title}</p>
+                              <p className="text-xs text-slate-500 tabular-nums">
+                                {a.assessmentType} · {a.durationMinutes} min · {a.totalMarks} marks
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleSelectNav('aptitude')}
+                              className="shrink-0 whitespace-nowrap"
+                            >
+                              Practice Topics
+                            </Button>
                           </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              toast.info('Timed test runner launches in Phase 2 assessment engine.')
-                            }
-                          >
-                            View Details
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Coding Practice Problems</CardTitle>
-                  <CardDescription>
-                    Server-evaluated via Judge0 sandboxed execution adapter
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {data.codingProblems.length === 0 ? (
-                    <p className="text-sm text-slate-500">No coding problems available yet.</p>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {data.codingProblems.map((p) => (
-                        <div key={p.id} className="flex items-center justify-between gap-4 py-3">
-                          <div>
-                            <p className="text-sm font-medium text-slate-900">{p.title}</p>
-                            <p className="text-xs text-slate-500">
-                              {p.difficulty} · {p.topics.join(', ')}
-                            </p>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Coding Practice Problems</CardTitle>
+                    <CardDescription>
+                      Split-pane IDE connected to the isolated Judge0 execution adapter
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {data.codingProblems.length === 0 ? (
+                      <p className="text-xs sm:text-sm text-slate-500">No coding problems available yet.</p>
+                    ) : (
+                      <div className="divide-y divide-slate-100">
+                        {data.codingProblems.map((p) => (
+                          <div key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-slate-900">{p.title}</p>
+                              <p className="truncate text-xs text-slate-500">
+                                {p.difficulty} · {p.topics.join(' · ')}
+                              </p>
+                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => setSelectedProblemId(p.id)}
+                              className="shrink-0 whitespace-nowrap"
+                            >
+                              Open Studio
+                            </Button>
                           </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() =>
-                              toast.info('Interactive multi-language IDE opens in Phase 2 coding module.')
-                            }
-                          >
-                            Inspect
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          )}
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            ))}
 
           {activeNav === 'study-plan' && (
             <Card>
@@ -712,28 +730,28 @@ export function StudentDashboard() {
                     <table className="w-full text-left text-sm">
                       <thead>
                         <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
-                          <th className="py-2.5 pr-4">Company & Role</th>
-                          <th className="py-2.5 pr-4">Location</th>
-                          <th className="py-2.5 pr-4 text-right">CTC</th>
-                          <th className="py-2.5 pr-4 text-right">Min CGPA</th>
-                          <th className="py-2.5">Eligibility</th>
+                          <th className="py-1.5 pr-4">Company &amp; Role</th>
+                          <th className="py-1.5 pr-4">Location</th>
+                          <th className="py-1.5 pr-4 text-right">CTC</th>
+                          <th className="py-1.5 pr-4 text-right">Min CGPA</th>
+                          <th className="py-1.5">Eligibility</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {data.placementDrives.map((d) => (
                           <tr key={d.id} className="hover:bg-slate-50/70">
-                            <td className="py-3 pr-4">
+                            <td className="py-2 pr-4">
                               <p className="font-medium text-slate-900">{d.companyName}</p>
                               <p className="text-xs text-slate-500">{d.roleTitle}</p>
                             </td>
-                            <td className="py-3 pr-4 text-slate-600">{d.location}</td>
-                            <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-900">
+                            <td className="py-2 pr-4 text-slate-600">{d.location}</td>
+                            <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-900">
                               {d.ctcPackage}
                             </td>
-                            <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-600">
+                            <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-600">
                               {d.minCgpa}
                             </td>
-                            <td className="py-3">
+                            <td className="py-2">
                               {d.eligible ? (
                                 <span className="text-xs font-medium text-emerald-700">
                                   Eligible
@@ -752,6 +770,93 @@ export function StudentDashboard() {
                 )}
               </CardContent>
             </Card>
+          )}
+
+          {activeNav === 'profile' && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <Card className="lg:col-span-7">
+                <CardHeader>
+                  <CardTitle>Academic &amp; Placement Profile</CardTitle>
+                  <CardDescription>
+                    Verified records used for deterministic eligibility checks across campus drives
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+                    <div className="rounded-lg border border-slate-200 p-3">
+                      <dt className="text-xs text-slate-500">Roll Number</dt>
+                      <dd className="mt-0.5 font-mono font-semibold text-slate-900 tabular-nums">
+                        {data.profile?.rollNumber || 'N/A'}
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 p-3">
+                      <dt className="text-xs text-slate-500">Department</dt>
+                      <dd className="mt-0.5 font-semibold text-slate-900">
+                        {data.profile?.departmentName || 'Unassigned'}
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 p-3">
+                      <dt className="text-xs text-slate-500">Cohort Batch</dt>
+                      <dd className="mt-0.5 font-semibold text-slate-900">
+                        {data.profile?.batchName || 'Unassigned'}
+                        {data.profile?.graduationYear ? ` · Class of ${data.profile.graduationYear}` : ''}
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 p-3">
+                      <dt className="text-xs text-slate-500">Target Role</dt>
+                      <dd className="mt-0.5 font-semibold text-slate-900">
+                        {data.profile?.targetRole || 'Software Engineer'}
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 p-3">
+                      <dt className="text-xs text-slate-500">Cumulative GPA</dt>
+                      <dd className="mt-0.5 font-mono text-base font-bold text-indigo-700 tabular-nums">
+                        {data.profile?.cgpa || '0.00'} / 10.00
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 p-3">
+                      <dt className="text-xs text-slate-500">Active Backlogs</dt>
+                      <dd className="mt-0.5 font-mono text-base font-bold text-slate-900 tabular-nums">
+                        {data.profile?.activeBacklogs ?? 0}
+                      </dd>
+                    </div>
+                  </dl>
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-5">
+                <CardHeader>
+                  <CardTitle>Verified Learning Summary</CardTitle>
+                  <CardDescription>Server-computed progress &amp; gamification metrics</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 text-sm">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-slate-600">Readiness Tier</span>
+                    <span className="font-semibold text-indigo-700">
+                      {data.readiness.overallScore}% · {data.readiness.tier.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-slate-600">Current Level &amp; XP</span>
+                    <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                      L{data.gamificationSummary?.level ?? 1} · {data.gamificationSummary?.totalXp ?? 0} XP
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-slate-600">Daily Learning Streak</span>
+                    <span className="font-mono font-semibold text-amber-700 tabular-nums">
+                      {data.gamificationSummary?.currentDailyStreak ?? 0} days
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-600">Aptitude Topics Mastered</span>
+                    <span className="font-mono font-semibold text-emerald-700 tabular-nums">
+                      {data.gamificationSummary?.topicsMastered ?? 0} / 106
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           )}
         </div>
       ) : null}

@@ -298,13 +298,13 @@ export function MissionCentreView({
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-28 w-full" />
+            <Skeleton key={i} className="h-24 w-full" />
           ))}
         </div>
-        <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
@@ -333,84 +333,84 @@ export function MissionCentreView({
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Gamification KPI Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Target className="h-4 w-4 text-indigo-600" />
-              <span>Daily Completion</span>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="flex flex-col justify-between">
+          <CardHeader className="p-3.5 pb-1.5 sm:p-4 sm:pb-1.5">
+            <CardDescription className="flex items-center gap-1.5 text-xs">
+              <Target className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+              <span className="truncate">Daily Completion</span>
             </CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
+            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
               {dailyMission.completionPercent}%
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+          <CardContent className="space-y-1.5 p-3.5 pt-0 sm:p-4 sm:pt-0">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
                 className="h-full bg-indigo-600 transition-all duration-300"
                 style={{ width: `${dailyMission.completionPercent}%` }}
               />
             </div>
-            <p className="text-xs text-slate-500 tabular-nums">
-              {dailyMission.completedTasks} of {dailyMission.totalTasks} missions ·{' '}
-              {dailyMission.xpEarned} / {dailyMission.totalXpPossible} XP
+            <p className="text-[11px] sm:text-xs text-slate-500 tabular-nums">
+              {dailyMission.completedTasks}/{dailyMission.totalTasks} missions ·{' '}
+              {dailyMission.xpEarned}/{dailyMission.totalXpPossible} XP
             </p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Flame className="h-4 w-4 text-amber-600" />
-              <span>Active Streaks</span>
+        <Card className="flex flex-col justify-between">
+          <CardHeader className="p-3.5 pb-1.5 sm:p-4 sm:pb-1.5">
+            <CardDescription className="flex items-center gap-1.5 text-xs">
+              <Flame className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <span className="truncate">Active Streaks</span>
             </CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
+            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
               {gamification.streaks.currentDailyStreak}d · {gamification.streaks.currentWeeklyStreak}w
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-slate-500 tabular-nums">
-            Best: {gamification.streaks.longestDailyStreak} days ·{' '}
-            {gamification.streaks.longestWeeklyStreak} weeks
+          <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500 tabular-nums">
+            Best: {gamification.streaks.longestDailyStreak}d ·{' '}
+            {gamification.streaks.longestWeeklyStreak}w
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Zap className="h-4 w-4 text-indigo-600" />
-              <span>Level &amp; Total XP</span>
+        <Card className="flex flex-col justify-between">
+          <CardHeader className="p-3.5 pb-1.5 sm:p-4 sm:pb-1.5">
+            <CardDescription className="flex items-center gap-1.5 text-xs">
+              <Zap className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+              <span className="truncate">Level &amp; Total XP</span>
             </CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
-              Lvl {gamification.xp.level} · {gamification.xp.totalXp} XP
+            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+              L{gamification.xp.level} · {gamification.xp.totalXp} XP
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+          <CardContent className="space-y-1.5 p-3.5 pt-0 sm:p-4 sm:pt-0">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
                 className="h-full bg-emerald-600 transition-all duration-300"
                 style={{ width: `${levelProgressPct}%` }}
               />
             </div>
-            <p className="text-xs text-slate-500 tabular-nums">
-              {gamification.xp.currentLevelXp} / {gamification.xp.nextLevelXp} XP to Level{' '}
+            <p className="text-[11px] sm:text-xs text-slate-500 tabular-nums">
+              {gamification.xp.currentLevelXp}/{gamification.xp.nextLevelXp} XP to L
               {gamification.xp.level + 1}
             </p>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-1.5">
-              <Calendar className="h-4 w-4 text-emerald-600" />
-              <span>Monthly Learning ({gamification.monthlyStats.month})</span>
+        <Card className="flex flex-col justify-between">
+          <CardHeader className="p-3.5 pb-1.5 sm:p-4 sm:pb-1.5">
+            <CardDescription className="flex items-center gap-1.5 text-xs">
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span className="truncate">Monthly ({gamification.monthlyStats.month})</span>
             </CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
+            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
               {gamification.monthlyStats.monthlyXp} XP
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-slate-500 tabular-nums">
+          <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500 tabular-nums">
             {gamification.monthlyStats.activeDaysThisMonth} active days ·{' '}
             {gamification.monthlyStats.lessonsCompletedCount} lessons ·{' '}
             {gamification.monthlyStats.masteredTopicsCount} mastered
@@ -440,13 +440,13 @@ export function MissionCentreView({
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2 2xl:grid-cols-3">
             {tasks.map((task) => {
               const isCompleted = task.status === 'COMPLETED' && task.xpAwarded;
               return (
                 <div
                   key={task.id}
-                  className={`flex flex-col justify-between rounded-xl border p-5 transition-colors ${
+                  className={`flex flex-col justify-between rounded-[var(--card-radius)] border p-4 transition-colors ${
                     isCompleted
                       ? 'border-emerald-200 bg-emerald-50/40'
                       : 'border-slate-200 bg-white hover:border-slate-300'
@@ -462,14 +462,18 @@ export function MissionCentreView({
                       </span>
                     </div>
 
-                    <h3 className="mt-2 text-base font-semibold text-slate-900">{task.title}</h3>
-                    <p className="mt-1 text-sm text-slate-600">{task.description}</p>
+                    <h3 className="mt-1.5 text-sm sm:text-[15px] font-semibold text-slate-900 leading-snug">
+                      {task.title}
+                    </h3>
+                    <p className="mt-1 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+                      {task.description}
+                    </p>
 
-                    <div className="mt-3 space-y-1 text-xs text-slate-500 tabular-nums">
+                    <div className="mt-2.5 space-y-1 text-xs text-slate-500 tabular-nums">
                       <p>
                         Criteria: <span className="text-slate-700">{task.completionCriteria}</span>
                       </p>
-                      <p className="flex flex-wrap items-center gap-3">
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="inline-flex items-center gap-1">
                           <Clock className="h-3.5 w-3.5" />
                           {task.estimatedDurationMinutes} min
@@ -481,14 +485,14 @@ export function MissionCentreView({
                           </span>
                         )}
                         <span>
-                          Progress: {task.progressCount} / {task.targetCount}
+                          {task.progressCount}/{task.targetCount}
                         </span>
-                        <span>Due: {new Date(task.dueDate).toLocaleDateString()}</span>
+                        <span>Due {new Date(task.dueDate).toLocaleDateString()}</span>
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
                     {isCompleted ? (
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                         <CheckCircle2 className="h-4 w-4" />
@@ -525,11 +529,11 @@ export function MissionCentreView({
       </Card>
 
       {/* Gamification: Weekly College Leaderboard & Badges */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-amber-600" />
+              <Trophy className="h-4 w-4 text-amber-600" />
               <span>Weekly College Leaderboard</span>
             </CardTitle>
             <CardDescription>
@@ -538,35 +542,35 @@ export function MissionCentreView({
           </CardHeader>
           <CardContent>
             {gamification.leaderboard.length === 0 ? (
-              <p className="text-sm text-slate-500">
+              <p className="text-xs text-slate-500">
                 Complete any daily mission today to appear on this week&apos;s college leaderboard.
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="w-full text-left text-xs sm:text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
-                      <th className="py-2 pr-3">Rank</th>
-                      <th className="py-2 pr-4">Student</th>
-                      <th className="py-2 pr-4 text-right">Level</th>
-                      <th className="py-2 pr-4 text-right">Missions</th>
-                      <th className="py-2 text-right">Weekly XP</th>
+                      <th className="py-1.5 pr-3">Rank</th>
+                      <th className="py-1.5 pr-4">Student</th>
+                      <th className="py-1.5 pr-4 text-right">Level</th>
+                      <th className="py-1.5 pr-4 text-right">Missions</th>
+                      <th className="py-1.5 text-right">Weekly XP</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {gamification.leaderboard.map((row, idx) => (
                       <tr key={row.studentId} className="hover:bg-slate-50/70">
-                        <td className="py-2.5 pr-3 font-mono font-semibold text-slate-700 tabular-nums">
+                        <td className="py-2 pr-3 font-mono font-semibold text-slate-700 tabular-nums">
                           #{idx + 1}
                         </td>
-                        <td className="py-2.5 pr-4 font-medium text-slate-900">{row.fullName}</td>
-                        <td className="py-2.5 pr-4 text-right font-mono tabular-nums text-slate-600">
+                        <td className="py-2 pr-4 font-medium text-slate-900">{row.fullName}</td>
+                        <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-600">
                           {row.level}
                         </td>
-                        <td className="py-2.5 pr-4 text-right font-mono tabular-nums text-slate-600">
+                        <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-600">
                           {row.missionsCompletedTotal}
                         </td>
-                        <td className="py-2.5 text-right font-mono font-semibold tabular-nums text-indigo-700">
+                        <td className="py-2 text-right font-mono font-semibold tabular-nums text-indigo-700">
                           {row.weeklyXp} XP
                         </td>
                       </tr>
@@ -588,29 +592,29 @@ export function MissionCentreView({
               Unlocked automatically upon verified backend mission milestones
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2">
             {LOCKED_BADGE_CATALOG.map((item) => {
               const earned = gamification.badges.find((b) => b.badgeCode === item.code);
               return (
                 <div
                   key={item.code}
-                  className={`rounded-lg border px-3.5 py-2.5 ${
+                  className={`rounded-lg border px-3 py-2 ${
                     earned
                       ? 'border-indigo-200 bg-indigo-50/60'
                       : 'border-slate-200 bg-slate-50/50 opacity-75'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900">{item.title}</p>
+                    <p className="text-xs sm:text-sm font-semibold text-slate-900">{item.title}</p>
                     <span
-                      className={`text-xs font-medium ${
+                      className={`text-xs font-medium shrink-0 ${
                         earnedCodes.has(item.code) ? 'text-emerald-700' : 'text-slate-500'
                       }`}
                     >
                       {earned ? `Unlocked · +${earned.xpBonus} XP` : 'Locked'}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-600">{item.rule}</p>
+                  <p className="mt-0.5 text-[11px] sm:text-xs text-slate-600">{item.rule}</p>
                 </div>
               );
             })}
@@ -619,7 +623,7 @@ export function MissionCentreView({
       </div>
 
       {/* AI Revision & Personalized Schedule Generators */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

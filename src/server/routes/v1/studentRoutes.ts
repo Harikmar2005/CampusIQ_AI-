@@ -21,6 +21,7 @@ import {
   studyPlans,
   studyPlanTasks,
   testAttempts,
+  testCases,
 } from '../../../db/schema.ts';
 import {
   assertTenantAccess,
@@ -34,11 +35,13 @@ import { generateStructuredTutorHint } from '../../services/ai/geminiClient.ts';
 import {
   computeStudentLevel,
   getUtcDateString,
+  recordVerifiedLearningEvent,
 } from '../../services/domain/missionService.ts';
 import {
   calculateDeterministicReadiness,
   evaluateDriveEligibility,
 } from '../../services/domain/readinessService.ts';
+import { executeWithJudge0 } from '../../services/integrations/judge0Adapter.ts';
 
 const router = Router();
 
@@ -364,6 +367,178 @@ router.post('/tutor/hint', aiRateLimiter, async (req: AuthRequest, res, next) =>
       promptVersion: result.promptVersion,
       model: result.model,
       guidance: result.data,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const CodingUuidSchema = z.string().uuid();
+
+router.get('/coding/problems/:problemId', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const collegeId = assertTenantAccess(authUser);
+    const problemId = CodingUuidSchema.parse(String(req.params['problemId']));
+
+    const [problem] = await db
+      .select({
+        id: codingProblems.id,
+        title: codingProblems.title,
+        slug: codingProblems.slug,
+        difficulty: codingProblems.difficulty,
+        topics: codingProblems.topics,
+        statement: codingProblems.statement,
+        constraints: codingProblems.constraints,
+        sampleInput: codingProblems.sampleInput,
+        sampleOutput: codingProblems.sampleOutput,
+        starterCode: codingProblems.starterCode,
+        timeLimitMs: codingProblems.timeLimitMs,
+        memoryLimitKb: codingProblems.memoryLimitKb,
+      })
+      .from(codingProblems)
+      .where(
+        and(
+          eq(codingProblems.id, problemId),
+          or(isNull(codingProblems.collegeId), eq(codingProblems.collegeId, collegeId)),
+        ),
+      )
+      .limit(1);
+
+    if (!problem) {
+      throw new ApiError(404, 'PROBLEM_NOT_FOUND', 'Coding problem not found.');
+    }
+
+    const visibleCases = await db
+      .select({
+        id: testCases.id,
+        inputData: testCases.inputData,
+        expectedOutput: testCases.expectedOutput,
+        orderIndex: testCases.orderIndex,
+      })
+      .from(testCases)
+      .where(and(eq(testCases.problemId, problem.id), eq(testCases.isHidden, false)))
+      .orderBy(testCases.orderIndex);
+
+    const recentSubmissions = await db
+      .select({
+        id: codingSubmissions.id,
+        language: codingSubmissions.language,
+        status: codingSubmissions.status,
+        passedCases: codingSubmissions.passedCases,
+        totalCases: codingSubmissions.totalCases,
+        executionTimeMs: codingSubmissions.executionTimeMs,
+        memoryUsedKb: codingSubmissions.memoryUsedKb,
+        createdAt: codingSubmissions.createdAt,
+      })
+      .from(codingSubmissions)
+      .where(
+        and(
+          eq(codingSubmissions.collegeId, collegeId),
+          eq(codingSubmissions.studentId, authUser.id),
+          eq(codingSubmissions.problemId, problem.id),
+        ),
+      )
+      .orderBy(desc(codingSubmissions.createdAt))
+      .limit(12);
+
+    res.json({
+      problem,
+      sampleCases: visibleCases,
+      recentSubmissions,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const CodingSubmissionSchema = z.object({
+  language: z.enum(['PYTHON', 'C', 'CPP', 'JAVA', 'JAVASCRIPT']),
+  sourceCode: z.string().trim().min(1).max(20000),
+  customStdin: z.string().max(4000).optional(),
+});
+
+router.post('/coding/problems/:problemId/submit', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const collegeId = assertTenantAccess(authUser);
+    const problemId = CodingUuidSchema.parse(String(req.params['problemId']));
+    const payload = CodingSubmissionSchema.parse(req.body);
+
+    const [problem] = await db
+      .select({
+        id: codingProblems.id,
+        sampleInput: codingProblems.sampleInput,
+        sampleOutput: codingProblems.sampleOutput,
+        timeLimitMs: codingProblems.timeLimitMs,
+        memoryLimitKb: codingProblems.memoryLimitKb,
+      })
+      .from(codingProblems)
+      .where(
+        and(
+          eq(codingProblems.id, problemId),
+          or(isNull(codingProblems.collegeId), eq(codingProblems.collegeId, collegeId)),
+        ),
+      )
+      .limit(1);
+
+    if (!problem) {
+      throw new ApiError(404, 'PROBLEM_NOT_FOUND', 'Coding problem not found.');
+    }
+
+    const usingCustomInput = payload.customStdin !== undefined && payload.customStdin.length > 0;
+    const execution = await executeWithJudge0({
+      language: payload.language,
+      sourceCode: payload.sourceCode,
+      stdin: usingCustomInput ? payload.customStdin! : problem.sampleInput,
+      expectedOutput: usingCustomInput ? undefined : problem.sampleOutput,
+      timeLimitSeconds: Math.max(1, Math.ceil(problem.timeLimitMs / 1000)),
+      memoryLimitKb: problem.memoryLimitKb,
+    });
+
+    const passedCases = execution.status === 'ACCEPTED' ? 1 : 0;
+    const totalCases = usingCustomInput ? 0 : 1;
+
+    const [submission] = await db
+      .insert(codingSubmissions)
+      .values({
+        collegeId,
+        studentId: authUser.id,
+        problemId: problem.id,
+        language: payload.language,
+        sourceCode: payload.sourceCode,
+        status: execution.status,
+        passedCases,
+        totalCases,
+        executionTimeMs: execution.timeMs,
+        memoryUsedKb: execution.memoryKb,
+        judge0Token: execution.judge0Token,
+      })
+      .returning({
+        id: codingSubmissions.id,
+        language: codingSubmissions.language,
+        status: codingSubmissions.status,
+        passedCases: codingSubmissions.passedCases,
+        totalCases: codingSubmissions.totalCases,
+        executionTimeMs: codingSubmissions.executionTimeMs,
+        memoryUsedKb: codingSubmissions.memoryUsedKb,
+        createdAt: codingSubmissions.createdAt,
+      });
+
+    let missionReward: { xpAwardedNow: number; unlockedBadges: string[] } | null = null;
+    if (!usingCustomInput && execution.status === 'ACCEPTED') {
+      missionReward = await recordVerifiedLearningEvent({
+        studentId: authUser.id,
+        collegeId,
+        eventType: 'CODING_ACCEPTED',
+        referenceId: submission.id,
+      });
+    }
+
+    res.status(execution.configured ? 200 : 202).json({
+      execution,
+      submission,
+      missionReward,
     });
   } catch (error) {
     next(error);

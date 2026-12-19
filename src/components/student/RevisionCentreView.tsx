@@ -177,10 +177,10 @@ export function RevisionCentreView({
   const resolvedCount = items.filter((i) => i.resolved).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card>
-        <CardHeader>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <CardHeader className="p-4">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <CardTitle className="flex items-center gap-2">
                 <RotateCcw className="h-5 w-5 text-indigo-600" />
@@ -229,10 +229,10 @@ export function RevisionCentreView({
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {visibleItems.map((item) => (
             <Card key={item.id}>
-              <CardHeader className="pb-3">
+              <CardHeader className="p-4 pb-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold text-indigo-700">
                     {item.topicName || 'Aptitude'} · {item.difficulty} · Missed{' '}
@@ -250,9 +250,9 @@ export function RevisionCentreView({
                 <CardTitle className="mt-1 text-base font-medium">{item.prompt}</CardTitle>
               </CardHeader>
 
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3 px-4 pb-4 pt-0">
                 {!item.resolved && (
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {item.options.map((opt) => {
                       const picked = selectedOptions[item.id] === opt.id;
                       return (
@@ -262,7 +262,7 @@ export function RevisionCentreView({
                           onClick={() =>
                             setSelectedOptions((prev) => ({ ...prev, [item.id]: opt.id }))
                           }
-                          className={`flex items-start gap-2 rounded-lg border p-3 text-left text-sm cursor-pointer ${
+                          className={`flex items-start gap-2 rounded-lg border p-2.5 text-left text-xs sm:text-sm cursor-pointer ${
                             picked
                               ? 'border-indigo-600 bg-indigo-50 text-slate-900'
                               : 'border-slate-200 hover:bg-slate-50'

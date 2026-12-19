@@ -130,6 +130,7 @@ export const colleges = pgTable(
     city: text('city').notNull(),
     state: text('state').notNull(),
     tier: text('tier').notNull().default('STANDARD'),
+    timezone: text('timezone').notNull().default('Asia/Kolkata'),
     isActive: boolean('is_active').notNull().default(true),
     aiDailyTokenLimit: integer('ai_daily_token_limit').notNull().default(250000),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -316,10 +317,14 @@ export const questions = pgTable(
       onDelete: 'set null',
     }),
     topic: text('topic').notNull(),
+    subtopicTag: text('subtopic_tag'),
     difficulty: difficultyEnum('difficulty').notNull().default('MEDIUM'),
     questionType: questionTypeEnum('question_type').notNull().default('MCQ_SINGLE'),
     prompt: text('prompt').notNull(),
     explanation: text('explanation').notNull(),
+    source: text('source').notNull().default('CURRICULUM_BANK'),
+    provenance: text('provenance').notNull().default('CampusIQ Aptitude Curriculum v2'),
+    curriculumVersion: integer('curriculum_version').notNull().default(2),
     isAiGenerated: boolean('is_ai_generated').notNull().default(false),
     isVerified: boolean('is_verified').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -847,9 +852,12 @@ export const aptitudeLessons = pgTable(
       .references(() => aptitudeTopics.id, { onDelete: 'cascade' }),
     title: text('title').notNull(),
     introduction: text('introduction').notNull(),
+    prerequisites: jsonb('prerequisites').$type<string[]>().notNull().default([]),
     conceptExplanation: text('concept_explanation').notNull(),
     shortcutsAndTechniques: jsonb('shortcuts_and_techniques').$type<string[]>().notNull().default([]),
+    commonMistakes: jsonb('common_mistakes').$type<string[]>().notNull().default([]),
     revisionRecommendations: text('revision_recommendations').notNull(),
+    curriculumVersion: integer('curriculum_version').notNull().default(2),
     estimatedMinutes: integer('estimated_minutes').notNull().default(20),
     orderIndex: integer('order_index').notNull().default(1),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -1033,16 +1041,56 @@ export const studentTopicProgress = pgTable(
     lessonCompleted: boolean('lesson_completed').notNull().default(false),
     questionsAttempted: integer('questions_attempted').notNull().default(0),
     questionsCorrect: integer('questions_correct').notNull().default(0),
+    easyAttempted: integer('easy_attempted').notNull().default(0),
+    easyCorrect: integer('easy_correct').notNull().default(0),
+    mediumAttempted: integer('medium_attempted').notNull().default(0),
+    mediumCorrect: integer('medium_correct').notNull().default(0),
+    hardAttempted: integer('hard_attempted').notNull().default(0),
+    hardCorrect: integer('hard_correct').notNull().default(0),
+    totalTimeSeconds: integer('total_time_seconds').notNull().default(0),
+    avgTimePerQuestionSeconds: integer('avg_time_per_question_seconds').notNull().default(0),
+    unlockedDifficulty: difficultyEnum('unlocked_difficulty').notNull().default('EASY'),
+    needsConceptRevision: boolean('needs_concept_revision').notNull().default(false),
     timedPracticeBestScore: integer('timed_practice_best_score').notNull().default(0),
     assessmentBestScore: integer('assessment_best_score').notNull().default(0),
     completionPercent: integer('completion_percent').notNull().default(0),
     masteryStatus: masteryStatusEnum('mastery_status').notNull().default('NOT_STARTED'),
+    nextRevisionAt: timestamp('next_revision_at', { withTimezone: true }),
     lastPracticedAt: timestamp('last_practiced_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
     uniqueIndex('uq_student_topic_progress').on(t.studentId, t.topicId),
     index('idx_student_topic_progress_college').on(t.collegeId, t.studentId),
+  ],
+);
+
+export const studentQuestionAttempts = pgTable(
+  'student_question_attempts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    collegeId: uuid('college_id')
+      .notNull()
+      .references(() => colleges.id, { onDelete: 'cascade' }),
+    studentId: uuid('student_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    questionId: uuid('question_id')
+      .notNull()
+      .references(() => questions.id, { onDelete: 'cascade' }),
+    topicId: uuid('topic_id').references(() => aptitudeTopics.id, { onDelete: 'set null' }),
+    difficulty: difficultyEnum('difficulty').notNull(),
+    selectedOptionId: uuid('selected_option_id').references(() => questionOptions.id, {
+      onDelete: 'set null',
+    }),
+    isCorrect: boolean('is_correct').notNull().default(false),
+    timeSpentSeconds: integer('time_spent_seconds').notNull().default(30),
+    mode: text('mode').notNull().default('PRACTICE'), // PRACTICE | TIMED_PRACTICE | TOPIC_ASSESSMENT | REVISION
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_sqa_student_topic').on(t.studentId, t.topicId, t.createdAt),
+    index('idx_sqa_college').on(t.collegeId),
   ],
 );
 

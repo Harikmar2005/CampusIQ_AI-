@@ -163,13 +163,13 @@ export function AdminDashboard() {
       }
     >
       {loading ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-28 w-full" />
+              <Skeleton key={i} className="h-24 w-full" />
             ))}
           </div>
-          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-60 w-full" />
         </div>
       ) : error ? (
         <Card>
@@ -184,60 +184,60 @@ export function AdminDashboard() {
           </CardContent>
         </Card>
       ) : data ? (
-        <div className="space-y-8">
-          <div className="border-b border-slate-200 pb-6">
+        <div className="space-y-5">
+          <div className="border-b border-slate-200 pb-4">
             <p className="text-xs font-medium text-indigo-700">
               Platform Governance · Multi-Tenant Control Plane
             </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-              Platform Tenants, RBAC & Integration Readiness
+            <h1 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Platform Tenants, RBAC &amp; Integration Readiness
             </h1>
           </div>
 
           {activeNav === 'overview' && (
             <>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Onboarded Colleges</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Onboarded Colleges</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.metrics.collegeCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Active tenant partitions
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Platform Users</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Platform Users</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.metrics.userCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Verified Firebase identities
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Question Bank Items</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Question Bank Items</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.metrics.questionBankCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Verified aptitude catalog
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>Active Placement Drives</CardDescription>
-                    <CardTitle className="font-mono text-2xl tabular-nums">
+                  <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                    <CardDescription className="text-xs">Active Drives</CardDescription>
+                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                       {data.metrics.activeDriveCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                     Across all college tenants
                   </CardContent>
                 </Card>
@@ -276,7 +276,7 @@ export function AdminDashboard() {
           )}
 
           {activeNav === 'colleges' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               <Card className="lg:col-span-7">
                 <CardHeader>
                   <CardTitle>College Tenants</CardTitle>
@@ -380,27 +380,27 @@ export function AdminDashboard() {
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
-                        <th className="py-2.5 pr-4">User</th>
-                        <th className="py-2.5 pr-4">Status</th>
-                        <th className="py-2.5">Assigned Role</th>
+                        <th className="py-1.5 pr-4">User</th>
+                        <th className="py-1.5 pr-4">Status</th>
+                        <th className="py-1.5">Assigned Role</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {data.users.map((u) => (
                         <tr key={u.id}>
-                          <td className="py-3 pr-4">
+                          <td className="py-2 pr-4">
                             <p className="font-medium text-slate-900">{u.fullName}</p>
                             <p className="text-xs text-slate-500">{u.email}</p>
                           </td>
-                          <td className="py-3 pr-4 text-xs text-slate-600">{u.status}</td>
-                          <td className="py-3">
+                          <td className="py-2 pr-4 text-xs text-slate-600">{u.status}</td>
+                          <td className="py-2">
                             <select
                               value={u.role}
                               onChange={(e) =>
                                 void handleRoleChange(u.id, e.target.value as UserRole)
                               }
                               aria-label={`Change role for ${u.email}`}
-                              className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900"
+                              className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-900"
                             >
                               <option value="STUDENT">STUDENT</option>
                               <option value="TRAINER">TRAINER</option>
@@ -451,7 +451,7 @@ export function AdminDashboard() {
           )}
 
           {activeNav === 'integrations' && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
               {integrations.map((item) => (
                 <Card key={item.id}>
                   <CardHeader>

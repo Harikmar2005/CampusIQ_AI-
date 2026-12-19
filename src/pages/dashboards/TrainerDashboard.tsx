@@ -184,13 +184,13 @@ export function TrainerDashboard() {
       }
     >
       {loading ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-28 w-full" />
+              <Skeleton key={i} className="h-24 w-full" />
             ))}
           </div>
-          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-60 w-full" />
         </div>
       ) : error ? (
         <Card>
@@ -205,67 +205,67 @@ export function TrainerDashboard() {
           </CardContent>
         </Card>
       ) : data ? (
-        <div className="space-y-8">
-          <div className="border-b border-slate-200 pb-6">
+        <div className="space-y-5">
+          <div className="border-b border-slate-200 pb-4">
             <p className="text-xs font-medium text-indigo-700">
               Specialization · {data.trainerProfile?.specialization || 'Placement Training'}
             </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               Batch Coaching &amp; Assessment Operations
             </h1>
           </div>
 
           {activeNav === 'overview' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Assigned Batches</CardDescription>
-                  <CardTitle className="font-mono text-2xl tabular-nums">
+                <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                  <CardDescription className="text-xs">Assigned Batches</CardDescription>
+                  <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                     {data.assignments.length}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-xs text-slate-500">
+                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                   Active training schedules
                 </CardContent>
               </Card>
               <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Assigned Students</CardDescription>
-                  <CardTitle className="font-mono text-2xl tabular-nums">
+                <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                  <CardDescription className="text-xs">Assigned Students</CardDescription>
+                  <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                     {data.cohortStudents.length}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-xs text-slate-500">
+                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                   Enrolled in your batches
                 </CardContent>
               </Card>
               <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>College Assessments</CardDescription>
-                  <CardTitle className="font-mono text-2xl tabular-nums">
+                <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                  <CardDescription className="text-xs">College Assessments</CardDescription>
+                  <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
                     {data.assessments.length}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-xs text-slate-500">
+                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
                   Published &amp; draft tests
                 </CardContent>
               </Card>
               <Card>
-                <CardHeader className="pb-2">
-                  <CardDescription>Pending AI Questions</CardDescription>
-                  <CardTitle className="font-mono text-2xl text-amber-700 tabular-nums">
+                <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
+                  <CardDescription className="text-xs">Pending AI Questions</CardDescription>
+                  <CardTitle className="font-mono text-xl sm:text-2xl text-amber-700 tabular-nums">
                     {data.pendingAiQuestions?.length ?? 0}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="text-xs text-slate-500">
-                  Awaiting trainer verification
+                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                  Awaiting verification
                 </CardContent>
               </Card>
             </div>
           )}
 
           {(activeNav === 'overview' || activeNav === 'batches') && (
-            <div className="space-y-6">
+            <div className="space-y-4">
               <Card>
                 <CardHeader>
                   <CardTitle>Assigned Batches</CardTitle>
@@ -311,35 +311,35 @@ export function TrainerDashboard() {
                       <table className="w-full text-left text-sm">
                         <thead>
                           <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
-                            <th className="py-2.5 pr-4">Student</th>
-                            <th className="py-2.5 pr-4">Roll No.</th>
-                            <th className="py-2.5 pr-4 text-right">Level / XP</th>
-                            <th className="py-2.5 pr-4 text-right">Streak</th>
-                            <th className="py-2.5 pr-4 text-right">Lessons</th>
-                            <th className="py-2.5 pr-4 text-right">Mastered</th>
-                            <th className="py-2.5 text-right">Today Missions</th>
+                            <th className="py-1.5 pr-4">Student</th>
+                            <th className="py-1.5 pr-4">Roll No.</th>
+                            <th className="py-1.5 pr-4 text-right">Level / XP</th>
+                            <th className="py-1.5 pr-4 text-right">Streak</th>
+                            <th className="py-1.5 pr-4 text-right">Lessons</th>
+                            <th className="py-1.5 pr-4 text-right">Mastered</th>
+                            <th className="py-1.5 text-right">Today Missions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                           {data.cohortStudents.map((s) => (
                             <tr key={s.userId} className="hover:bg-slate-50/70">
-                              <td className="py-3 pr-4 font-medium text-slate-900">{s.fullName}</td>
-                              <td className="py-3 pr-4 font-mono text-xs text-slate-600 tabular-nums">
+                              <td className="py-2 pr-4 font-medium text-slate-900">{s.fullName}</td>
+                              <td className="py-2 pr-4 font-mono text-xs text-slate-600 tabular-nums">
                                 {s.rollNumber}
                               </td>
-                              <td className="py-3 pr-4 text-right font-mono tabular-nums text-indigo-700">
+                              <td className="py-2 pr-4 text-right font-mono tabular-nums text-indigo-700 whitespace-nowrap">
                                 L{s.level} · {s.totalXp} XP
                               </td>
-                              <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-700">
+                              <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-700">
                                 {s.currentDailyStreak}d
                               </td>
-                              <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-700">
+                              <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-700">
                                 {s.lessonsCompletedCount}
                               </td>
-                              <td className="py-3 pr-4 text-right font-mono tabular-nums text-emerald-700">
+                              <td className="py-2 pr-4 text-right font-mono tabular-nums text-emerald-700">
                                 {s.masteredTopicsCount}
                               </td>
-                              <td className="py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
+                              <td className="py-2 text-right font-mono font-semibold tabular-nums text-slate-900">
                                 {s.dailyMissionPercent}%
                               </td>
                             </tr>
@@ -367,9 +367,9 @@ export function TrainerDashboard() {
                     No pending AI-generated questions in your college queue.
                   </p>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     {data.pendingAiQuestions.map((q) => (
-                      <div key={q.id} className="rounded-xl border border-slate-200 p-4 space-y-3">
+                      <div key={q.id} className="rounded-lg border border-slate-200 p-3.5 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="font-semibold text-indigo-700">
                             {q.topicName || q.topic} · {q.difficulty} · Generated by{' '}
@@ -443,25 +443,25 @@ export function TrainerDashboard() {
                     <table className="w-full text-left text-sm">
                       <thead>
                         <tr className="border-b border-slate-200 text-xs font-medium text-slate-500">
-                          <th className="py-2.5 pr-4">Title</th>
-                          <th className="py-2.5 pr-4">Type</th>
-                          <th className="py-2.5 pr-4 text-right">Duration</th>
-                          <th className="py-2.5 pr-4 text-right">Marks</th>
-                          <th className="py-2.5">Visibility</th>
+                          <th className="py-1.5 pr-4">Title</th>
+                          <th className="py-1.5 pr-4">Type</th>
+                          <th className="py-1.5 pr-4 text-right">Duration</th>
+                          <th className="py-1.5 pr-4 text-right">Marks</th>
+                          <th className="py-1.5">Visibility</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {data.assessments.map((a) => (
                           <tr key={a.id}>
-                            <td className="py-3 pr-4 font-medium text-slate-900">{a.title}</td>
-                            <td className="py-3 pr-4 text-slate-600">{a.assessmentType}</td>
-                            <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-600">
+                            <td className="py-2 pr-4 font-medium text-slate-900">{a.title}</td>
+                            <td className="py-2 pr-4 text-slate-600">{a.assessmentType}</td>
+                            <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-600">
                               {a.durationMinutes}m
                             </td>
-                            <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-600">
+                            <td className="py-2 pr-4 text-right font-mono tabular-nums text-slate-600">
                               {a.totalMarks}
                             </td>
-                            <td className="py-3 text-xs font-medium">
+                            <td className="py-2 text-xs font-medium">
                               {a.isPublished ? (
                                 <span className="text-emerald-700">Published</span>
                               ) : (

@@ -176,11 +176,11 @@ export function AptitudeExplorerView({
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-24 w-full" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <Skeleton key={i} className="h-44 w-full" />
+      <div className="space-y-4">
+        <Skeleton className="h-20 w-full" />
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+            <Skeleton key={i} className="h-36 w-full" />
           ))}
         </div>
       </div>
@@ -204,65 +204,65 @@ export function AptitudeExplorerView({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Syllabus Summary Strip */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Card>
-          <CardHeader className="p-4 pb-1">
-            <CardDescription>Complete Syllabus</CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
+          <CardHeader className="p-3.5 pb-0.5">
+            <CardDescription className="text-xs">Complete Syllabus</CardDescription>
+            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
               {data.counts.totalTopics}
             </CardTitle>
           </CardHeader>
-          <CardContent className="px-4 pb-4 pt-0 text-xs text-slate-500">
+          <CardContent className="px-3.5 pb-3 pt-0 text-[11px] sm:text-xs text-slate-500">
             Across 6 subjects
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="p-4 pb-1">
-            <CardDescription>Mastered</CardDescription>
-            <CardTitle className="font-mono text-2xl text-emerald-700 tabular-nums">
+          <CardHeader className="p-3.5 pb-0.5">
+            <CardDescription className="text-xs">Mastered</CardDescription>
+            <CardTitle className="font-mono text-xl sm:text-2xl text-emerald-700 tabular-nums">
               {data.counts.masteredTopics}
             </CardTitle>
           </CardHeader>
-          <CardContent className="px-4 pb-4 pt-0 text-xs text-slate-500">
-            Lesson + Assessment verified
+          <CardContent className="px-3.5 pb-3 pt-0 text-[11px] sm:text-xs text-slate-500">
+            Lesson + Assessment
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="p-4 pb-1">
-            <CardDescription>In Progress</CardDescription>
-            <CardTitle className="font-mono text-2xl text-indigo-700 tabular-nums">
+          <CardHeader className="p-3.5 pb-0.5">
+            <CardDescription className="text-xs">In Progress</CardDescription>
+            <CardTitle className="font-mono text-xl sm:text-2xl text-indigo-700 tabular-nums">
               {data.counts.inProgressTopics}
             </CardTitle>
           </CardHeader>
-          <CardContent className="px-4 pb-4 pt-0 text-xs text-slate-500">
+          <CardContent className="px-3.5 pb-3 pt-0 text-[11px] sm:text-xs text-slate-500">
             Active practice topics
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="p-4 pb-1">
-            <CardDescription>Bookmarked</CardDescription>
-            <CardTitle className="font-mono text-2xl tabular-nums">
+          <CardHeader className="p-3.5 pb-0.5">
+            <CardDescription className="text-xs">Bookmarked</CardDescription>
+            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
               {data.counts.bookmarkedTopics}
             </CardTitle>
           </CardHeader>
-          <CardContent className="px-4 pb-4 pt-0 text-xs text-slate-500">
+          <CardContent className="px-3.5 pb-3 pt-0 text-[11px] sm:text-xs text-slate-500">
             Saved for quick review
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="p-4 pb-1">
-            <CardDescription>Wrong Answers</CardDescription>
-            <CardTitle className="font-mono text-2xl text-amber-700 tabular-nums">
+        <Card className="col-span-2 sm:col-span-1">
+          <CardHeader className="p-3.5 pb-0.5">
+            <CardDescription className="text-xs">Wrong Answers</CardDescription>
+            <CardTitle className="font-mono text-xl sm:text-2xl text-amber-700 tabular-nums">
               {data.counts.unresolvedWrongTotal}
             </CardTitle>
           </CardHeader>
-          <CardContent className="px-4 pb-4 pt-0">
+          <CardContent className="px-3.5 pb-3 pt-0">
             <button
               type="button"
               onClick={onOpenRevisionCentre}
-              className="text-xs font-semibold text-indigo-700 hover:underline cursor-pointer"
+              className="text-[11px] sm:text-xs font-semibold text-indigo-700 hover:underline cursor-pointer"
             >
               Open Revision Centre
             </button>
@@ -272,32 +272,32 @@ export function AptitudeExplorerView({
 
       {/* Explorer Controls: Search + Tabs + Subject Filters */}
       <Card>
-        <CardContent className="space-y-4 p-5">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ExplorerTab)}>
-              <TabsList className="flex flex-wrap h-auto">
-                <TabsTrigger value="all">All Topics ({data.counts.totalTopics})</TabsTrigger>
+        <CardContent className="space-y-3 p-3.5 sm:p-4">
+          <div className="flex flex-col justify-between gap-3 xl:flex-row xl:items-center">
+            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ExplorerTab)} className="min-w-0">
+              <TabsList className="h-auto w-full justify-start overflow-x-auto sm:w-auto">
+                <TabsTrigger value="all">All ({data.counts.totalTopics})</TabsTrigger>
                 <TabsTrigger value="my-learning">
                   My Learning ({data.counts.inProgressTopics + data.counts.masteredTopics})
                 </TabsTrigger>
                 <TabsTrigger value="bookmarks">
-                  My Bookmarks ({data.counts.bookmarkedTopics})
+                  Bookmarks ({data.counts.bookmarkedTopics})
                 </TabsTrigger>
-                <TabsTrigger value="incorrect">Incorrect Questions</TabsTrigger>
+                <TabsTrigger value="incorrect">Incorrect</TabsTrigger>
                 <TabsTrigger value="mock-tests">
                   Mock Tests ({data.mockTests.length})
                 </TabsTrigger>
               </TabsList>
             </Tabs>
 
-            <div className="flex items-center gap-2">
-              <div className="relative w-full sm:w-72">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 106 topics or formulas..."
-                  className="pl-9"
+                  placeholder="Search 106 topics..."
+                  className="h-9 pl-9 text-xs sm:text-sm"
                   aria-label="Search aptitude syllabus"
                 />
               </div>
@@ -306,7 +306,7 @@ export function AptitudeExplorerView({
                 variant="outline"
                 size="sm"
                 onClick={onOpenRevisionCentre}
-                className="whitespace-nowrap shrink-0"
+                className="h-9 whitespace-nowrap shrink-0"
               >
                 Revision Centre
               </Button>
@@ -415,14 +415,14 @@ export function AptitudeExplorerView({
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {filteredTopics.map((topic) => {
             const subject = subjectMap.get(topic.subjectId);
             return (
               <Card key={topic.id} className="flex flex-col justify-between">
-                <CardHeader className="pb-3">
+                <CardHeader className="p-3.5 pb-2.5 sm:p-4 sm:pb-2.5">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-medium text-indigo-700">
+                    <p className="truncate text-[11px] sm:text-xs font-medium text-indigo-700">
                       {subject?.name} · {topic.difficulty}
                     </p>
                     <button
@@ -430,7 +430,7 @@ export function AptitudeExplorerView({
                       onClick={() => void handleToggleBookmark(topic.id)}
                       disabled={togglingTopicId === topic.id}
                       aria-label={topic.bookmarked ? 'Remove bookmark' : 'Bookmark topic'}
-                      className={`rounded-md p-1 transition-colors cursor-pointer ${
+                      className={`shrink-0 rounded-md p-1 transition-colors cursor-pointer ${
                         topic.bookmarked
                           ? 'text-indigo-600 hover:bg-indigo-50'
                           : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
@@ -442,13 +442,15 @@ export function AptitudeExplorerView({
                       />
                     </button>
                   </div>
-                  <CardTitle className="mt-1 text-base">{topic.name}</CardTitle>
+                  <CardTitle className="mt-1 text-sm sm:text-[15px] leading-snug">
+                    {topic.name}
+                  </CardTitle>
                   <CardDescription className="line-clamp-2 text-xs">
                     {topic.summary}
                   </CardDescription>
                 </CardHeader>
 
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3 p-3.5 pt-0 sm:p-4 sm:pt-0">
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs tabular-nums">
                       <span
