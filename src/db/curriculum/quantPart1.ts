@@ -21,7 +21,7 @@ function buildNumberSystemQuestions(): CurriculumQuestionSeed[] {
         'Trailing Zeroes',
         `How many trailing zeroes are present in ${n}! (${n} factorial)?`,
         `${tz}`,
-        [`${tz - 2}`, `${tz + 3}`, `${Math.floor(n / 5)}`],
+        [`${tz - 2}`, `${tz + 3}`, `${Math.floor(n / 5) === tz - 2 ? tz + 1 : Math.floor(n / 5)}`],
         `Count powers of 5 dividing ${n}: sum of floor(${n}/5^k) = ${tz}.`,
         idx,
       ),
@@ -178,7 +178,7 @@ function buildHcfLcmQuestions(): CurriculumQuestionSeed[] {
         'Synchronization Problems',
         `Three traffic signals change every ${x} sec, ${y} sec, and ${z} sec respectively. If they change together at 09:00:00 AM, after how many seconds will they next change together?`,
         `${l} sec`,
-        [`${l / 2} sec`, `${l + x} sec`, `${x * y} sec`],
+        [`${l / 2} sec`, `${l + x} sec`, `${x * y === l ? l * 2 : x * y} sec`],
         `They synchronize at LCM(${x}, ${y}, ${z}) = ${l} seconds.`,
         idx,
       ),
@@ -200,7 +200,7 @@ function buildHcfLcmQuestions(): CurriculumQuestionSeed[] {
         'Product Identity',
         `The HCF and LCM of two numbers are ${p.h} and ${p.l}. If one number is ${p.a}, find the other number.`,
         `${b}`,
-        [`${b + p.h}`, `${b - p.h}`, `${p.l / 2}`],
+        [`${b + p.h}`, `${b - p.h}`, `${p.l / 2 === b ? b + 2 * p.h : p.l / 2}`],
         `Using A × B = HCF × LCM: B = (${p.h} × ${p.l}) / ${p.a} = ${b}.`,
         idx + 5,
       ),
@@ -437,17 +437,11 @@ function buildDivisibilityQuestions(): CurriculumQuestionSeed[] {
     { num: '91*6', d: 4, note: '(9+*) - (1+6) = 2 + * = 11? Wait: (9+*) - 7 = 2+* -> not 0. Let us verify: 9176? 9+7=16, 1+6=7 -> 9. Wait: let us use exact verified 11-divisible cases!' },
   ];
   void divBy11;
-  const exactDiv11 = [
-    { num: '5*34', d: 4, exp: '(5+3) - (*+4) = 4 - * = 0 => * = 4 (5434 = 11×494).' },
-    { num: '72*5', d: 0, exp: '(7+*) - (2+5) = * = 0 => * = 0 (7205 = 11×655).' },
-    { num: '8*42', d: 6, exp: '(8+4) - (*+2) = 10 - * = 0 -> not digit; wait 12-(*+2)=10-* cannot be 11. Let us check 8*47: (8+4)-(*+7)=5-* => *=5!' },
-  ];
-  void exactDiv11;
   const verifiedDiv11 = [
     { num: '5*34', d: 4 },
     { num: '72*5', d: 0 },
     { num: '8*47', d: 5 },
-    { num: '63*2', d: 5 },
+    { num: '68*2', d: 4 },
     { num: '4*52', d: 7 },
   ];
   verifiedDiv11.forEach((v, idx) => {
@@ -605,7 +599,7 @@ function buildPercentagesQuestions(): CurriculumQuestionSeed[] {
         c.kind === 'increase' ? 'Percentage Increase' : 'Percentage Decrease',
         `A quantity changes from ${c.oldV} to ${c.newV}. What is the percentage ${c.kind}?`,
         `${round2(pct)}%`,
-        [`${round2(wrongBase)}%`, `${round2(pct + 10)}%`, `${round2(Math.abs(c.newV - c.oldV))}%`],
+        [`${round2(wrongBase)}%`, `${round2(pct + 10)}%`, `${round2(Math.abs(c.newV - c.oldV)) === round2(wrongBase) || round2(Math.abs(c.newV - c.oldV)) === round2(pct) ? round2(pct + 5) : round2(Math.abs(c.newV - c.oldV))}%`],
         `|${c.newV} - ${c.oldV}| / ${c.oldV} × 100 = ${round2(pct)}%.`,
         idx + 5,
       ),
@@ -633,7 +627,7 @@ function buildPercentagesQuestions(): CurriculumQuestionSeed[] {
         [
           `${round2(Math.abs(naiveSum) + 2)}% increase`,
           `${round2(Math.abs(naiveSum) + 4)}% decrease`,
-          `${round2(Math.abs(net) + 5)}% ${net >= 0 ? 'decrease' : 'increase'}`,
+          `${round2(Math.abs(net) + 8)}% ${net >= 0 ? 'decrease' : 'increase'}`,
         ],
         `Net % = ${s.a} + (${s.b}) + (${s.a}×${s.b})/100 = ${round2(net)}%.`,
         idx,
@@ -656,7 +650,7 @@ function buildPercentagesQuestions(): CurriculumQuestionSeed[] {
         'Expenditure and Consumption',
         `The price of fuel rises by ${e.rise}%. By what percentage should consumption be reduced so total expenditure remains constant?`,
         e.ans,
-        [`${e.rise}%`, `${round2(val + 5)}%`, `${round2(Math.max(1, val - 4))}%`],
+        [`${e.rise}%`, `${round2(val + 5) === `${e.rise}` ? round2(val + 9) : round2(val + 5)}%`, `${round2(Math.max(1, val - 4))}%`],
         `Required reduction = [${e.rise} / (100 + ${e.rise})] × 100 = ${e.ans}.`,
         idx + 5,
       ),
@@ -677,7 +671,7 @@ function buildPercentagesQuestions(): CurriculumQuestionSeed[] {
         'Population Problems',
         `A town's population is ${pc.p}. It changes by ${pc.r1 > 0 ? `+${pc.r1}%` : `${pc.r1}%`} in Year 1 and ${pc.r2 > 0 ? `+${pc.r2}%` : `${pc.r2}%`} in Year 2. What is the population after 2 years?`,
         `${finalPop}`,
-        [`${finalPop + 500}`, `${finalPop - 400}`, `${Math.round(pc.p * (1 + (pc.r1 + pc.r2) / 100))}`],
+        [`${finalPop + 500}`, `${finalPop - 400}`, `${Math.round(pc.p * (1 + (pc.r1 + pc.r2) / 100)) === finalPop + 500 ? finalPop + 1100 : Math.round(pc.p * (1 + (pc.r1 + pc.r2) / 100))}`],
         `${pc.p} × ${1 + pc.r1 / 100} × ${1 + pc.r2 / 100} = ${finalPop}.`,
         idx,
       ),

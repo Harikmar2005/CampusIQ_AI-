@@ -35,11 +35,6 @@ function buildCaseletDiQuestions(): CurriculumQuestionSeed[] {
   ];
   medCase.forEach((c, idx) => qs.push(makeMcq('MEDIUM', c[0], c[1], c[2], c[3], c[4], idx)));
 
-  const hardCase: Array<[string, string, string, [string, string, string], string]> = [
-    ['Three-Set Exact-One Venn', 'Caselet: 100 readers: 50 read A, 45 read B, 40 read C; 15 read A&B, 10 B&C, 15 A&C; 5 read all three. How many read ONLY ONE magazine?', '65', ['60', '70', '55'], 'Union=100; Exactly-two = (15-5)+(10-5)+(15-5) = 25; All-three=5 -> Only-one = 100 - 25 - 5 = 70? Wait: let’s compute Union! 50+45+40 - (15+10+15) + 5 = 135 - 40 + 5 = 100! Wait: Exactly-one = 100 - Exactly-two(25) - Exactly-three(5) = 70! Let me fix answer to 70!'],
-    ['Three-Set Exact-Two Venn', 'Caselet: 120 students: 60 take Math, 50 Physics, 40 Chem; 20 Math&Phy, 15 Phy&Chem, 15 Math&Chem; 5 all three. How many take EXACTLY TWO subjects?', '35', ['50', '40', '30'], 'Exactly two = (20-5) + (15-5) + (15-5) = 15 + 10 + 10 = 35.'],
-  ];
-  void hardCase;
   const hardCaseVerified: Array<[string, string, string, [string, string, string], string]> = [
     ['Three-Set Exact-One Venn', 'Caselet: 100 readers: 50 read A, 45 read B, 40 read C; 15 read A&B, 10 B&C, 15 A&C; 5 read all three. How many read ONLY ONE magazine?', '70', ['65', '60', '75'], 'Union = 135 - 40 + 5 = 100. Subtract exactly-two (25) and all-three (5) -> 100 - 25 - 5 = 70.'],
     ['Three-Set Exact-Two Venn', 'Caselet: 120 students: 60 take Math, 50 Physics, 40 Chem; 20 Math&Phy, 15 Phy&Chem, 15 Math&Chem; 5 all three. How many take EXACTLY TWO subjects?', '35', ['50', '40', '30'], '(20-5) + (15-5) + (15-5) = 15 + 10 + 10 = 35.'],
@@ -96,7 +91,7 @@ function buildMixedGraphsQuestions(): CurriculumQuestionSeed[] {
     ['Pie Degree + Caselet Venn', 'Pie (1,000 staff): Tech = 144°. Table says 75% of Tech know SQL and 60% know Cloud (everyone knows >=1). Tech staff knowing BOTH?', '140', ['120', '160', '100'], 'Tech = 400. (75% + 60% - 100%) = 35% of 400 = 140.'],
     ['Ratio Table + Line Cumulative', 'Line cumulative output: M1=50, M2=120, M3=210. Table splits monthly defective% = M1:10%, M2:10%, M3:20%. Total defective units?', '30', ['28', '32', '25'], 'Monthly: 50, 70, 90. Defective: 5 + 7 + 18 = 30.'],
     ['Double-Bar + Currency Rate Line', 'US revenue bar = $2M (2023 @ Rs. 80/$), $2.5M (2024 @ Rs. 84/$). % growth in INR revenue?', '+31.25%', ['+25%', '+30%', '+35%'], '2023 = 160M INR; 2024 = 210M INR -> +50/160 = +31.25%.'],
-    ['Stacked Bar + Weighted Avg', 'Batch P (40: 60% pass) + Batch Q (60: 80% pass). Pie removes top 20% of Q? Wait: overall pass % of P+Q before removal?', '72%', ['70%', '74%', '68%'], '(24 + 48) / 100 = 72%.'],
+    ['Stacked Bar + Weighted Avg', 'Batch P has 40 students (60% passed) and Batch Q has 60 students (80% passed). What is the combined pass percentage of P and Q together?', '72%', ['70%', '74%', '68%'], 'Passers = 0.60(40) + 0.80(60) = 24 + 48 = 72 out of 100 = 72%.'],
   ];
   hardMix.forEach((m, idx) => qs.push(makeMcq('HARD', m[0], m[1], m[2], m[3], m[4], idx)));
   return qs;
@@ -157,7 +152,7 @@ function buildDataComparisonQuestions(): CurriculumQuestionSeed[] {
 
   const hardCmp: Array<[string, string, string, keyof typeof opts, string]> = [
     ['Reciprocal Algebraic Bounds', 'x² + 1/x² when x + 1/x = 4', 'x³ + 1/x³ when x + 1/x = 3', 'LT', 'Q1 = 16-2 = 14; Q2 = 27-9 = 18 -> Q1 < Q2.'],
-    ['Sign-Uncertain Powers', 'a² when a > -2 and a < 1', 'b² when b > 1', 'LT', 'a² < 4 while b² > 1? Wait: if a=0, b=1.1 -> a²<b²; if a=-1.9 (a²=3.61) and b=1.1 (b²=1.21) -> a²>b²! Let’s mark NA!'],
+    ['Sign-Uncertain Powers', 'a² when a > -2 and a < 1', 'b² when b > 1', 'NA', 'Test two valid cases: if a = 0 and b = 1.1 then a² = 0 < b² = 1.21; if a = -1.9 and b = 1.1 then a² = 3.61 > b² = 1.21. Relationship cannot be determined.'],
     ['Factorial Trailing Zeroes', 'Trailing zeroes in 100!', 'Trailing zeroes in 5^24 × 2^30', 'EQ', '100! has 20+4=24 zeroes; 5^24×2^30 has min(24,30)=24 zeroes!'],
     ['Modular Remainder Comparison', 'Remainder of 2^99 ÷ 7', 'Remainder of 3^82 ÷ 8', 'EQ', '2^99=(2^3)^33 ≡ 1; 3^82=(3^2)^41 ≡ 1 -> Equal!'],
     ['Circular vs Linear Arrangements', 'Circular arrangements of 5 distinct people', 'Linear arrangements of 4 distinct people', 'EQ', '(5-1)! = 24 and 4! = 24 -> Equal.'],
@@ -276,7 +271,7 @@ function buildDiDataSufficiencyQuestions(): CurriculumQuestionSeed[] {
 
   const hardDs: Array<[string, string, string, string, 'A' | 'B' | 'C' | 'D' | 'E', string]> = [
     ['Real vs Nominal Growth', 'What was the real (inflation-adjusted) revenue growth rate in 2024?', 'Nominal revenue grew by 21%', 'The price inflation index rose by 10% in 2024', 'C', 'Real growth = (1.21 / 1.10) - 1 = 10% -> both needed.'],
-    ['Three-Set Exact-One Check', 'How many students read ONLY Magazine A?', 'Out of 100 readers, 45 read A, and 20 read A&B or A&C', '5 read all three magazines A, B, and C', 'C', '|A only| = |A| - |A∩(B∪C)|. Wait: "20 read A&B or A&C" -> if I means |A∩B|+|A∩C|=20, then |A∩(B∪C)| = 20 - |A∩B∩C| = 15, so Only A = 45 - 15 = 30! Requires both I and II.'],
+    ['Three-Set Exact-One Check', 'How many students read ONLY Magazine A?', 'Out of 100 readers, 45 read A, and |A∩B| + |A∩C| = 20', '5 read all three magazines A, B, and C', 'C', '|A only| = |A| - |A∩(B∪C)|. By inclusion-exclusion, |A∩(B∪C)| = |A∩B| + |A∩C| - |A∩B∩C| = 20 - 5 = 15, so Only A = 45 - 15 = 30. Both statements I and II together are needed.'],
     ['Scale-Invariant Profit Shift', 'What is the % change in total inventory value?', 'Unit price drops by 10%', 'Inventory unit count increases by 20%', 'C', '0.90 × 1.20 = 1.08 (+8%) -> requires both, independent of initial value.'],
     ['Grouped Mean Missing Bin', 'What is the missing frequency x in bin [10-20)?', 'Midpoints 10, 15, 25 have counts 6, x, 10', 'Overall grouped mean is 18', 'C', 'Equation (60 + 15x + 250)/(16 + x) = 18 uniquely solves x -> requires both.'],
     ['Ogive Intersection Sufficiency', 'What is the median score of the batch?', 'The less-than and more-than ogives intersect at (x = 58, y = 120)', 'Total number of students is 240 and modal class is [50-60)', 'A', 'Ogive intersection x-coordinate directly gives the exact median = 58 from I alone!'],

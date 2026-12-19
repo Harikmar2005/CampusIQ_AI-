@@ -14,6 +14,8 @@ import {
   questions,
 } from './schema.ts';
 import { APTITUDE_SUBJECTS_SPEC, getAllSyllabusTopics } from './aptitudeSyllabusData.ts';
+import { ensureVisualQuestionsSeeded } from './visualQuestionSeed.ts';
+import { ensureEnhancedCurriculumSeeded } from './enhancedCurriculumSeed.ts';
 
 let syllabusSeedPromise: Promise<void> | null = null;
 
@@ -31,6 +33,8 @@ export async function ensureAptitudeSyllabusSeeded(): Promise<void> {
     try {
       const [{ total }] = await db.select({ total: count() }).from(aptitudeSubjects);
       if (Number(total) > 0) {
+        await ensureVisualQuestionsSeeded();
+        await ensureEnhancedCurriculumSeeded();
         return;
       }
 
@@ -367,6 +371,9 @@ export async function ensureAptitudeSyllabusSeeded(): Promise<void> {
           completionCriteria: 'Complete a comprehensive assessment or achieve 80%+ on a topic evaluation.',
         },
       ]);
+
+      await ensureVisualQuestionsSeeded();
+      await ensureEnhancedCurriculumSeeded();
     } catch (error) {
       syllabusSeedPromise = null;
       throw error;

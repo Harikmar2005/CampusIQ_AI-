@@ -15,11 +15,12 @@ import {
 import { toast } from 'sonner';
 import { authFetch } from '@/src/lib/firebase';
 import { DashboardShell, type NavItem } from '@/src/components/layout/DashboardShell';
-import { AptitudeExplorerView } from '@/src/components/student/AptitudeExplorerView';
+import { AptitudeLibraryView } from '@/src/components/student/AptitudeLibraryView';
 import { CodingWorkspaceView } from '@/src/components/student/CodingWorkspaceView';
 import { MissionCentreView } from '@/src/components/student/MissionCentreView';
 import { RevisionCentreView } from '@/src/components/student/RevisionCentreView';
 import { TopicLessonView } from '@/src/components/student/TopicLessonView';
+import type { BookCode } from '@/src/lib/textbookCatalog';
 import { Button } from '@/src/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
 import { Input, Label, Skeleton } from '@/src/components/ui/input';
@@ -103,7 +104,7 @@ interface StudentDashboardData {
 const navItems: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'missions', label: 'Daily Missions', icon: Flame },
-  { id: 'aptitude', label: 'Aptitude Syllabus', icon: GraduationCap },
+  { id: 'aptitude', label: 'Aptitude Books', icon: GraduationCap },
   { id: 'revision', label: 'Revision Centre', icon: RotateCcw },
   { id: 'practice', label: 'Assessments & Coding', icon: Code2 },
   { id: 'study-plan', label: 'Study Plan', icon: BookOpen },
@@ -114,7 +115,9 @@ const navItems: NavItem[] = [
 
 export function StudentDashboard() {
   const [activeNav, setActiveNav] = useState('overview');
+  const [selectedBookCode, setSelectedBookCode] = useState<BookCode | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+  const [selectedTopicSection, setSelectedTopicSection] = useState<string | undefined>(undefined);
   const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
   const [data, setData] = useState<StudentDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -159,13 +162,18 @@ export function StudentDashboard() {
 
   const handleSelectNav = (navId: string) => {
     setSelectedTopicId(null);
+    setSelectedTopicSection(undefined);
+    if (navId === 'aptitude') {
+      setSelectedBookCode(null);
+    }
     setSelectedProblemId(null);
     setActiveNav(navId);
   };
 
-  const handleOpenTopic = (topicId: string) => {
+  const handleOpenTopic = (topicId: string, initialSection?: string) => {
     setSelectedProblemId(null);
     setSelectedTopicId(topicId);
+    setSelectedTopicSection(initialSection);
     setActiveNav('aptitude');
   };
 
@@ -330,11 +338,18 @@ export function StudentDashboard() {
             (selectedTopicId ? (
               <TopicLessonView
                 topicId={selectedTopicId}
-                onBack={() => setSelectedTopicId(null)}
+                initialSection={selectedTopicSection}
+                onBack={() => {
+                  setSelectedTopicId(null);
+                  setSelectedTopicSection(undefined);
+                }}
+                onSelectTopic={handleOpenTopic}
                 onProgressUpdated={() => void loadDashboard()}
               />
             ) : (
-              <AptitudeExplorerView
+              <AptitudeLibraryView
+                initialBookCode={selectedBookCode}
+                onBookChange={setSelectedBookCode}
                 onOpenTopic={handleOpenTopic}
                 onOpenRevisionCentre={() => handleSelectNav('revision')}
               />
@@ -375,7 +390,7 @@ export function StudentDashboard() {
                       variant="outline"
                       onClick={() => handleSelectNav('aptitude')}
                     >
-                      106 Topics
+                      Aptitude Books
                     </Button>
                   </div>
                 </CardContent>

@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ClipboardList,
   FilePlus2,
+  ImagePlus,
   LayoutDashboard,
   ShieldCheck,
   Users,
@@ -14,6 +15,15 @@ import { DashboardShell, type NavItem } from '@/src/components/layout/DashboardS
 import { Button } from '@/src/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
 import { Input, Label, Skeleton } from '@/src/components/ui/input';
+import { VisualDiagramViewer } from '@/src/components/visual/VisualDiagramViewer';
+import {
+  VisualQuestionManager,
+  type StudentQuestionReportItem,
+  type TrainerQuestionRecord,
+  type TrainerTopicOption,
+  type VisualBankStat,
+} from '@/src/components/trainer/VisualQuestionManager';
+import type { QuestionVisualType, VisualDiagramSpec } from '@/src/lib/visualDiagrams/types';
 
 interface TrainerDashboardData {
   trainerProfile: {
@@ -62,14 +72,23 @@ interface TrainerDashboardData {
     difficulty: string;
     prompt: string;
     explanation: string;
+    visualType?: QuestionVisualType;
+    visualData?: VisualDiagramSpec | null;
+    imageUrl?: string | null;
+    imageAltText?: string | null;
     creatorName: string | null;
     options: Array<{ id: string; label: string; optionText: string; isCorrect: boolean }>;
   }>;
+  collegeQuestions?: TrainerQuestionRecord[];
+  topics?: TrainerTopicOption[];
+  visualBankStats?: VisualBankStat[];
+  questionReports?: StudentQuestionReportItem[];
 }
 
 const navItems: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'batches', label: 'Assigned Students', icon: Users },
+  { id: 'visual-bank', label: 'Visual Questions', icon: ImagePlus },
   { id: 'ai-verify', label: 'AI Question Review', icon: ShieldCheck },
   { id: 'assessments', label: 'Assessments', icon: ClipboardList },
   { id: 'create', label: 'Create Assessment', icon: FilePlus2 },
@@ -378,6 +397,15 @@ export function TrainerDashboard() {
                           <span className="text-amber-700 font-medium">Unverified AI Draft</span>
                         </div>
                         <p className="text-sm font-medium text-slate-900">{q.prompt}</p>
+                        {q.visualType && q.visualType !== 'NONE' && (
+                          <VisualDiagramViewer
+                            visualType={q.visualType}
+                            visualData={q.visualData}
+                            imageUrl={q.imageUrl}
+                            imageAltText={q.imageAltText}
+                            compact
+                          />
+                        )}
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           {q.options.map((opt) => (
                             <div
@@ -422,6 +450,16 @@ export function TrainerDashboard() {
                 )}
               </CardContent>
             </Card>
+          )}
+
+          {activeNav === 'visual-bank' && (
+            <VisualQuestionManager
+              topics={data.topics ?? []}
+              collegeQuestions={data.collegeQuestions ?? []}
+              visualBankStats={data.visualBankStats ?? []}
+              reports={data.questionReports ?? []}
+              onRefresh={loadDashboard}
+            />
           )}
 
           {(activeNav === 'overview' || activeNav === 'assessments') && (

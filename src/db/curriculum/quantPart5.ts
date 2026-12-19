@@ -30,7 +30,7 @@ function buildClocksQuestions(): CurriculumQuestionSeed[] {
         'Angle Between Clock Hands',
         `What is the smaller angle between the hour and minute hands of a clock at ${t.h}:${t.m.toString().padStart(2, '0')}?`,
         `${t.ang}°`,
-        [`${t.ang + 15}°`, `${Math.abs(t.ang - 10) || 25}°`, `${t.ang + 30}°`],
+        [`${t.ang + 15}°`, `${t.ang === 10 ? 5 : Math.abs(t.ang - 10)}°`, `${t.ang + 30}°`],
         `Angle = |30×${t.h} - 5.5×${t.m}| = |${30 * t.h} - ${5.5 * t.m}| = ${t.ang}°.`,
         idx,
       ),
@@ -63,7 +63,7 @@ function buildClocksQuestions(): CurriculumQuestionSeed[] {
 
   const reflexCases = [
     { h: 10, m: 25, reflex: 197.5 }, // |300 - 137.5| = 162.5 -> reflex = 360 - 162.5 = 197.5
-    { h: 9, m: 15, reflex: 187.5 },  // |270 - 82.5| = 187.5! Wait: 187.5 > 180 so that IS already reflex!
+    { h: 9, m: 15, reflex: 187.5 },  // |270 - 82.5| = 187.5 (> 180, already reflex)
     { h: 8, m: 10, reflex: 185 },    // |240 - 55| = 185 -> reflex is 185!
     { h: 11, m: 20, reflex: 220 },   // |330 - 110| = 220 -> reflex is 220!
     { h: 2, m: 50, reflex: 215 },    // |60 - 275| = 215 -> reflex is 215!
@@ -75,7 +75,7 @@ function buildClocksQuestions(): CurriculumQuestionSeed[] {
         'Reflex Angle Computation',
         `Find the reflex angle (> 180°) between the hands of a clock at ${rc.h}:${rc.m.toString().padStart(2, '0')}.`,
         `${rc.reflex}°`,
-        [`${360 - rc.reflex}°`, `${rc.reflex - 15}°`, `${rc.reflex + 10}°`],
+        [`${360 - rc.reflex}°`, `${360 - rc.reflex === rc.reflex - 15 ? rc.reflex - 25 : rc.reflex - 15}°`, `${rc.reflex + 10}°`],
         `Compute raw angle |30H - 5.5M| and take the value >= 180° (or 360° - acute) = ${rc.reflex}°.`,
         idx + 5,
       ),
@@ -169,7 +169,7 @@ function buildCalendarsQuestions(): CurriculumQuestionSeed[] {
       makeMcq(
         'EASY',
         'Century & Leap Year Rules',
-        `Which of the following years is a leap year?`,
+        `Set ${idx + 1}: Which of the following years is a leap year?`,
         `${ls.leap}`,
         [`${ls.non[0]}`, `${ls.non[1]}`, `${ls.non[2]}`],
         `Non-century years must be divisible by 4, while century years must be divisible by 400 -> ${ls.leap} is a leap year.`,
@@ -455,14 +455,15 @@ function buildProbabilityQuestions(): CurriculumQuestionSeed[] {
   ];
   diceSums.forEach((ds, idx) => {
     const ans = formatFraction(ds.fav, 36);
-    const alts = [formatFraction(ds.fav + 1, 36), formatFraction(ds.fav - 1 || 7, 36), '1/4'].filter((x) => x !== ans);
+    const pool = [formatFraction(ds.fav + 1, 36), formatFraction(ds.fav - 1 || 7, 36), '1/4', '5/36', '11/36', '1/3'];
+    const alts = Array.from(new Set(pool.filter((x) => x !== ans)));
     qs.push(
       makeMcq(
         'EASY',
         'Two-Dice Sample Space',
         `Two fair six-sided dice are rolled together. What is the probability of obtaining a sum of ${ds.sum}?`,
         ans,
-        [alts[0], alts[1], '5/36'].slice(0, 3) as [string, string, string],
+        [alts[0], alts[1], alts[2]],
         `There are ${ds.fav} favorable pairs out of 36 total outcomes -> ${ans}.`,
         idx,
       ),

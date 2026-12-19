@@ -1,62 +1,99 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   Bookmark,
   BookOpen,
+  Calculator,
   CheckCircle2,
+  ChevronRight,
   Clock,
-  HelpCircle,
+  FileCheck2,
   Lightbulb,
+  ListOrdered,
   Play,
+  RotateCcw,
   Sparkles,
+  Timer,
+  XCircle,
+  Zap,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { authFetch } from '@/src/lib/firebase';
+import { getDifficultyTheme } from '@/src/lib/subjectTheme';
+import {
+  CALLOUT_STYLES,
+  EXERCISE_META,
+  buildNumberedTheorySections,
+  getBookDefinition,
+  partitionQuestionsIntoExercises,
+  type BookCode,
+  type ExerciseGroupKey,
+  type TextbookSectionId,
+} from '@/src/lib/textbookCatalog';
+import { ExerciseQuestionCard, type ExerciseQuestion } from '@/src/components/student/ExerciseQuestionCard';
+import { VisualDiagramViewer } from '@/src/components/visual/VisualDiagramViewer';
 import { Button } from '@/src/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/src/components/ui/card';
-import { Input, Label, Skeleton } from '@/src/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/src/components/ui/tabs';
+import { Input, Skeleton } from '@/src/components/ui/input';
 
-interface QuestionOption {
-  id: string;
-  label: string;
-  optionText: string;
+interface ShortcutCardData {
+  name: string;
+  trick: string;
+  whenToUse: string;
+  workedExample: string;
+  timeSaving: string;
+  commonMistake: string;
 }
 
-interface TopicQuestion {
-  id: string;
-  difficulty: 'EASY' | 'MEDIUM' | 'HARD';
-  questionType: string;
-  prompt: string;
-  isAiGenerated: boolean;
-  isVerified: boolean;
-  options: QuestionOption[];
-}
-
-interface TopicLessonPayload {
+interface ChapterPayload {
   subject: { id: string; code: string; name: string } | null;
   topic: {
     id: string;
+    slug: string;
     name: string;
     summary: string;
     difficulty: 'EASY' | 'MEDIUM' | 'HARD';
     estimatedMinutes: number;
+    unitName?: string | null;
+    chapterNumber?: number | null;
+    learningObjectives?: string[];
+    whyImportant?: string | null;
   };
+  chapterMeta?: {
+    bookCode: BookCode;
+    bookNumber: string;
+    bookTitle: string;
+    unitTitle: string;
+    chapterNumber: number;
+    totalChaptersInBook: number;
+  };
+  prevChapter?: { id: string; slug: string; name: string; chapterNumber: number } | null;
+  nextChapter?: { id: string; slug: string; name: string; chapterNumber: number } | null;
   subtopics: Array<{ id: string; title: string; summary: string }>;
   lesson: {
     id: string;
     title: string;
     introduction: string;
+    prerequisites?: string[];
     conceptExplanation: string;
     shortcutsAndTechniques: string[];
+    shortcutCards?: ShortcutCardData[];
+    commonMistakes?: string[];
     revisionRecommendations: string;
     estimatedMinutes: number;
+    curriculumVersion?: number;
   } | null;
   examples: Array<{
     id: string;
     title: string;
     problemStatement: string;
+    givenInfo?: string | null;
+    requiredResult?: string | null;
+    formulaUsed?: string | null;
     solutionSteps: string[];
+    methodExplanation?: string | null;
+    shortcutUsed?: string | null;
     finalAnswer: string;
     difficulty: string;
   }>;
@@ -65,6 +102,7 @@ interface TopicLessonPayload {
     title: string;
     expression: string;
     usageNotes: string;
+    workedExample?: string | null;
   }>;
   resources: Array<{
     id: string;
@@ -80,203 +118,148 @@ interface TopicLessonPayload {
     assessmentBestScore: number;
     completionPercent: number;
     masteryStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'MASTERED';
+    lastSection?: string;
   };
   bookmarked: boolean;
-  questions: TopicQuestion[];
+  questions: ExerciseQuestion[];
 }
 
-interface QuestionFeedback {
+interface TestResultItem {
+  questionId: string;
+  questionType: string;
   isCorrect: boolean;
+  subtopicTag: string | null;
+  selectedLabel: string | null;
+  selectedOptionText: string | null;
   correctLabel: string | null;
+  correctOptionText: string | null;
+  submittedNumeric: number | null;
+  correctNumeric: number | null;
+  unitLabel: string | null;
   explanation: string;
-  resolvedPreviousWrong: boolean;
+  formulaUsed: string | null;
+  shortcutTip: string | null;
+}
+
+interface TestSummary {
+  correctCount: number;
+  totalQuestions: number;
+  scorePercent: number;
+  elapsedSeconds: number;
+  results: TestResultItem[];
 }
 
 interface TopicLessonViewProps {
   topicId: string;
+  initialSection?: string;
   onBack: () => void;
+  onSelectTopic?: (topicId: string, initialSection?: string) => void;
   onProgressUpdated?: () => void;
 }
 
-export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLessonViewProps) {
-  const [data, setData] = useState<TopicLessonPayload | null>(null);
+const NAV_SECTIONS: Array<{ id: TextbookSectionId; label: string; shortLabel: string }> = [
+  { id: 'intro', label: '1. Introduction', shortLabel: 'Intro' },
+  { id: 'theory', label: '2. Theory & Concepts', shortLabel: 'Theory' },
+  { id: 'illustrations', label: '3. Solved Illustrations', shortLabel: 'Illustrations' },
+  { id: 'shortcuts', label: '4. Shortcuts & Formulas', shortLabel: 'Shortcuts' },
+  { id: 'exercise-a', label: '5. Exercise A (Easy)', shortLabel: 'Ex A' },
+  { id: 'exercise-b', label: '6. Exercise B (Medium)', shortLabel: 'Ex B' },
+  { id: 'exercise-c', label: '7. Exercise C (Hard)', shortLabel: 'Ex C' },
+  { id: 'exercise-d', label: '8. Exercise D (Exam)', shortLabel: 'Ex D' },
+  { id: 'chapter-test', label: '9. Chapter Test', shortLabel: 'Test' },
+  { id: 'revision', label: '10. Quick Revision', shortLabel: 'Revision' },
+];
+
+export function TopicLessonView({
+  topicId,
+  initialSection,
+  onBack,
+  onSelectTopic,
+  onProgressUpdated,
+}: TopicLessonViewProps) {
+  const [data, setData] = useState<ChapterPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [completingLesson, setCompletingLesson] = useState(false);
-  const [difficultyFilter, setDifficultyFilter] = useState<'ALL' | 'EASY' | 'MEDIUM' | 'HARD'>('ALL');
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
-  const [questionFeedback, setQuestionFeedback] = useState<Record<string, QuestionFeedback>>({});
-  const [submittingQuestionId, setSubmittingQuestionId] = useState<string | null>(null);
+  const [activeSection, setActiveSection] = useState<TextbookSectionId>(
+    (initialSection as TextbookSectionId) || 'intro',
+  );
+  const [illustrationFilter, setIllustrationFilter] = useState<'ALL' | 'EASY' | 'MEDIUM' | 'HARD'>('ALL');
+  const [markingComplete, setMarkingComplete] = useState(false);
 
-  // Timed Practice & Assessment state
-  const [examMode, setExamMode] = useState<'TIMED_PRACTICE' | 'TOPIC_ASSESSMENT'>('TIMED_PRACTICE');
-  const [examActive, setExamActive] = useState(false);
-  const [examSecondsLeft, setExamSecondsLeft] = useState(300);
-  const [examTotalSeconds, setExamTotalSeconds] = useState(300);
-  const [examAnswers, setExamAnswers] = useState<Record<string, string>>({});
-  const [examSubmitting, setExamSubmitting] = useState(false);
-  const [examResult, setExamResult] = useState<{
-    mode: string;
-    correctCount: number;
-    totalQuestions: number;
-    scorePercent: number;
-    elapsedSeconds: number;
-    results: Array<{ questionId: string; isCorrect: boolean; explanation: string }>;
-  } | null>(null);
+  // Chapter Test state
+  const [testRunning, setTestRunning] = useState(false);
+  const [testElapsed, setTestElapsed] = useState(0);
+  const [testAnswersMcq, setTestAnswersMcq] = useState<Record<string, string>>({});
+  const [testAnswersNum, setTestAnswersNum] = useState<Record<string, string>>({});
+  const [testSubmitting, setTestSubmitting] = useState(false);
+  const [testSummary, setTestSummary] = useState<TestSummary | null>(null);
+  const timerRef = useRef<number | null>(null);
 
-  // AI Tutor & Practice Question Generation state
-  const [aiGenDifficulty, setAiGenDifficulty] = useState<'EASY' | 'MEDIUM' | 'HARD'>('MEDIUM');
-  const [aiGenLoading, setAiGenLoading] = useState(false);
-  const [aiGenNotice, setAiGenNotice] = useState<string | null>(null);
+  // Inline AI Tutor state (Revision tab)
+  const [tutorQuestion, setTutorQuestion] = useState('');
+  const [tutorLoading, setTutorLoading] = useState(false);
+  const [tutorReply, setTutorReply] = useState<string | null>(null);
+  const [tutorNotice, setTutorNotice] = useState<string | null>(null);
 
-  const [explainInput, setExplainInput] = useState('');
-  const [explainLoading, setExplainLoading] = useState(false);
-  const [explainNotice, setExplainNotice] = useState<string | null>(null);
-  const [explainResult, setExplainResult] = useState<{
-    intuitiveAnalogy: string;
-    stepByStepCoreIdea: string[];
-    commonPitfall: string;
-    quickCheckQuestion: string;
-    model?: string;
-  } | null>(null);
-
-  const [hintPrompt, setHintPrompt] = useState('');
-  const [hintLevel, setHintLevel] = useState<1 | 2 | 3>(1);
-  const [hintLoading, setHintLoading] = useState(false);
-  const [hintNotice, setHintNotice] = useState<string | null>(null);
-  const [hintResult, setHintResult] = useState<{
-    hint: string;
-    conceptSummary: string;
-    nextPracticeStep: string;
-  } | null>(null);
-
-  const loadTopic = useCallback(async () => {
+  const loadChapter = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setTestRunning(false);
+    setTestSummary(null);
+    setTestAnswersMcq({});
+    setTestAnswersNum({});
+    setTestElapsed(0);
+    setTutorReply(null);
+    setTutorNotice(null);
     try {
       const res = await authFetch(`/api/v1/aptitude/topics/${topicId}`);
-      const json = (await res.json()) as TopicLessonPayload & { error?: { message: string } };
+      const json = (await res.json()) as ChapterPayload & { error?: { message: string } };
       if (!res.ok) {
-        throw new Error(json.error?.message || 'Unable to load topic lesson.');
+        throw new Error(json.error?.message || 'Unable to load chapter.');
       }
       setData(json);
-      if (json.questions.length > 0 && !hintPrompt) {
-        setHintPrompt(json.questions[0].prompt);
+      const savedSec = initialSection || json.progress.lastSection || 'intro';
+      if (NAV_SECTIONS.some((s) => s.id === savedSec)) {
+        setActiveSection(savedSec as TextbookSectionId);
+      } else {
+        setActiveSection('intro');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load topic lesson.');
+      setError(err instanceof Error ? err.message : 'Unable to load chapter.');
     } finally {
       setLoading(false);
     }
-  }, [topicId, hintPrompt]);
+  }, [topicId, initialSection]);
 
   useEffect(() => {
-    void loadTopic();
-  }, [loadTopic]);
+    void loadChapter();
+  }, [loadChapter]);
 
-  const handleSubmitExam = useCallback(async () => {
-    if (!data || examSubmitting) return;
-    const answersList = Object.entries(examAnswers).map(([questionId, selectedOptionId]) => ({
-      questionId,
-      selectedOptionId,
-    }));
-
-    if (answersList.length === 0) {
-      toast.info('Select at least one answer before submitting.');
+  // Chapter Test timer
+  useEffect(() => {
+    if (!testRunning) {
+      if (timerRef.current) window.clearInterval(timerRef.current);
       return;
     }
-
-    setExamSubmitting(true);
-    try {
-      const elapsedSeconds = Math.max(1, examTotalSeconds - examSecondsLeft);
-      const res = await authFetch(`/api/v1/aptitude/topics/${data.topic.id}/assessment`, {
-        method: 'POST',
-        body: JSON.stringify({
-          mode: examMode,
-          elapsedSeconds,
-          answers: answersList,
-        }),
-      });
-      const json = (await res.json()) as {
-        mode: string;
-        correctCount: number;
-        totalQuestions: number;
-        scorePercent: number;
-        elapsedSeconds: number;
-        results: Array<{ questionId: string; isCorrect: boolean; explanation: string }>;
-        progress?: TopicLessonPayload['progress'];
-        missionReward?: { xpAwardedNow: number; unlockedBadges: string[] };
-        error?: { message: string };
-      };
-      if (!res.ok) {
-        throw new Error(json.error?.message || 'Unable to grade assessment.');
-      }
-      setExamActive(false);
-      setExamResult(json);
-      if (json.progress) {
-        setData((prev) => (prev ? { ...prev, progress: json.progress! } : prev));
-      }
-      if (json.missionReward && json.missionReward.xpAwardedNow > 0) {
-        toast.success(`Mission reward unlocked: +${json.missionReward.xpAwardedNow} XP!`);
-      } else {
-        toast.success(`Graded: ${json.scorePercent}% (${json.correctCount}/${json.totalQuestions})`);
-      }
-      onProgressUpdated?.();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to submit timed session');
-    } finally {
-      setExamSubmitting(false);
-    }
-  }, [data, examSubmitting, examAnswers, examTotalSeconds, examSecondsLeft, examMode, onProgressUpdated]);
-
-  useEffect(() => {
-    if (!examActive) return;
-    const timer = window.setInterval(() => {
-      setExamSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          void handleSubmitExam();
-          return 0;
-        }
-        return prev - 1;
-      });
+    timerRef.current = window.setInterval(() => {
+      setTestElapsed((prev) => prev + 1);
     }, 1000);
-    return () => window.clearInterval(timer);
-  }, [examActive, handleSubmitExam]);
+    return () => {
+      if (timerRef.current) window.clearInterval(timerRef.current);
+    };
+  }, [testRunning]);
 
-  const handleMarkLessonComplete = async () => {
-    if (!data) return;
-    setCompletingLesson(true);
-    try {
-      const res = await authFetch(`/api/v1/aptitude/topics/${data.topic.id}/lesson-complete`, {
-        method: 'POST',
-      });
-      const json = (await res.json()) as {
-        progress?: TopicLessonPayload['progress'];
-        missionReward?: { xpAwardedNow: number; unlockedBadges: string[] };
-        error?: { message: string };
-      };
-      if (!res.ok) {
-        throw new Error(json.error?.message || 'Unable to complete lesson.');
-      }
-      if (json.progress) {
-        setData((prev) => (prev ? { ...prev, progress: json.progress! } : prev));
-      }
-      if (json.missionReward && json.missionReward.xpAwardedNow > 0) {
-        toast.success(`Lesson complete! +${json.missionReward.xpAwardedNow} XP awarded`);
-      } else {
-        toast.success('Lesson marked complete');
-      }
-      onProgressUpdated?.();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to complete lesson');
-    } finally {
-      setCompletingLesson(false);
-    }
+  const handleSelectSection = (sectionId: TextbookSectionId) => {
+    setActiveSection(sectionId);
+    // Persist reading position quietly without marking chapter complete
+    void authFetch(`/api/v1/aptitude/topics/${topicId}/reading-position`, {
+      method: 'PATCH',
+      body: JSON.stringify({ lastSection: sectionId }),
+    }).catch(() => {});
   };
 
-  const handleToggleBookmark = async () => {
+  const handleToggleChapterBookmark = async () => {
     if (!data) return;
     try {
       const res = await authFetch('/api/v1/aptitude/bookmarks/toggle', {
@@ -284,184 +267,176 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
         body: JSON.stringify({ topicId: data.topic.id }),
       });
       const json = (await res.json()) as { bookmarked?: boolean; error?: { message: string } };
-      if (!res.ok) throw new Error(json.error?.message || 'Bookmark failed');
+      if (!res.ok) throw new Error(json.error?.message || 'Bookmark update failed');
       setData((prev) => (prev ? { ...prev, bookmarked: Boolean(json.bookmarked) } : prev));
-      toast.success(json.bookmarked ? 'Topic bookmarked' : 'Bookmark removed');
+      toast.success(json.bookmarked ? 'Chapter bookmarked' : 'Bookmark removed');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Bookmark update failed');
     }
   };
 
-  const handleSubmitPracticeAnswer = async (questionId: string) => {
-    const selectedOptionId = selectedOptions[questionId];
-    if (!selectedOptionId) {
-      toast.info('Choose an option first.');
-      return;
-    }
-    setSubmittingQuestionId(questionId);
-    try {
-      const res = await authFetch(`/api/v1/aptitude/questions/${questionId}/submit`, {
-        method: 'POST',
-        body: JSON.stringify({ selectedOptionId }),
-      });
-      const json = (await res.json()) as QuestionFeedback & {
-        progress?: TopicLessonPayload['progress'];
-        missionReward?: { xpAwardedNow: number; unlockedBadges: string[] };
-        error?: { message: string };
-      };
-      if (!res.ok) {
-        throw new Error(json.error?.message || 'Could not grade answer.');
-      }
-      setQuestionFeedback((prev) => ({ ...prev, [questionId]: json }));
-      if (json.progress) {
-        setData((prev) => (prev ? { ...prev, progress: json.progress! } : prev));
-      }
-      if (json.missionReward && json.missionReward.xpAwardedNow > 0) {
-        toast.success(`Mission progressed! +${json.missionReward.xpAwardedNow} XP awarded`);
-      }
-      onProgressUpdated?.();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to submit answer');
-    } finally {
-      setSubmittingQuestionId(null);
-    }
-  };
-
-  const handleGenerateAiQuestion = async () => {
+  const handleMarkLessonComplete = async () => {
     if (!data) return;
-    setAiGenLoading(true);
-    setAiGenNotice(null);
+    setMarkingComplete(true);
     try {
-      const res = await authFetch('/api/v1/aptitude/ai/generate-question', {
+      const res = await authFetch(`/api/v1/aptitude/topics/${data.topic.id}/lesson-complete`, {
         method: 'POST',
-        body: JSON.stringify({ topicId: data.topic.id, difficulty: aiGenDifficulty }),
       });
       const json = (await res.json()) as {
-        question?: TopicQuestion;
+        progress: ChapterPayload['progress'];
+        missionReward?: { xpAwardedNow: number };
         error?: { message: string };
       };
-      if (!res.ok) {
-        setAiGenNotice(json.error?.message || 'AI Question generator unavailable.');
-        return;
-      }
-      if (json.question) {
-        setData((prev) =>
-          prev ? { ...prev, questions: [json.question!, ...prev.questions] } : prev,
-        );
-        toast.success('AI practice question added (pending trainer verification for official bank)');
-      }
+      if (!res.ok) throw new Error(json.error?.message || 'Could not update chapter completion.');
+      setData((prev) => (prev ? { ...prev, progress: { ...prev.progress, ...json.progress } } : prev));
+      toast.success(
+        json.missionReward?.xpAwardedNow
+          ? `Chapter theory marked complete! +${json.missionReward.xpAwardedNow} XP`
+          : 'Chapter theory marked complete!',
+      );
+      onProgressUpdated?.();
     } catch (err) {
-      setAiGenNotice(err instanceof Error ? err.message : 'AI request failed.');
+      toast.error(err instanceof Error ? err.message : 'Update failed');
     } finally {
-      setAiGenLoading(false);
+      setMarkingComplete(false);
     }
   };
 
-  const handleExplainConcept = async (e: React.FormEvent) => {
+  const bookCode = (data?.chapterMeta?.bookCode ?? data?.subject?.code ?? 'QUANTITATIVE_APTITUDE') as BookCode;
+  const book = getBookDefinition(bookCode);
+  const diffTheme = getDifficultyTheme(data?.topic.difficulty);
+  const chapterNum = data?.chapterMeta?.chapterNumber ?? data?.topic.chapterNumber ?? 1;
+
+  const theorySections = useMemo(() => {
+    if (!data) return [];
+    return buildNumberedTheorySections({
+      chapterNumber: chapterNum,
+      introduction: data.lesson?.introduction,
+      conceptExplanation: data.lesson?.conceptExplanation,
+      subtopics: data.subtopics,
+    });
+  }, [data, chapterNum]);
+
+  const exercises = useMemo(() => {
+    return partitionQuestionsIntoExercises(data?.questions ?? []);
+  }, [data?.questions]);
+
+  const testQuestions = useMemo(() => {
+    // Use Exercise D (balanced mixed set up to 12 questions) for the Chapter Test
+    return exercises.D.slice(0, 12);
+  }, [exercises.D]);
+
+  const filteredIllustrations = useMemo(() => {
+    const list = data?.examples ?? [];
+    if (illustrationFilter === 'ALL') return list;
+    return list.filter((ex) => ex.difficulty === illustrationFilter);
+  }, [data?.examples, illustrationFilter]);
+
+  const handleSubmitChapterTest = async () => {
+    if (!data || testQuestions.length === 0) return;
+    const answers = testQuestions
+      .map((q) => {
+        if (q.questionType === 'NUMERIC') {
+          const val = testAnswersNum[q.id]?.trim();
+          return val ? { questionId: q.id, numericAnswer: val } : null;
+        }
+        const optId = testAnswersMcq[q.id];
+        return optId ? { questionId: q.id, selectedOptionId: optId } : null;
+      })
+      .filter(Boolean) as Array<{
+      questionId: string;
+      selectedOptionId?: string;
+      numericAnswer?: string;
+    }>;
+
+    if (answers.length === 0) {
+      toast.info('Answer at least one question before submitting the test.');
+      return;
+    }
+
+    setTestSubmitting(true);
+    setTestRunning(false);
+    try {
+      const res = await authFetch(`/api/v1/aptitude/topics/${data.topic.id}/assessment`, {
+        method: 'POST',
+        body: JSON.stringify({
+          mode: 'TOPIC_ASSESSMENT',
+          elapsedSeconds: Math.max(1, testElapsed),
+          answers,
+        }),
+      });
+      const json = (await res.json()) as TestSummary & {
+        progress?: ChapterPayload['progress'];
+        missionReward?: { xpAwardedNow: number };
+        error?: { message: string };
+      };
+      if (!res.ok) throw new Error(json.error?.message || 'Unable to grade chapter test.');
+      setTestSummary({
+        correctCount: json.correctCount,
+        totalQuestions: json.totalQuestions,
+        scorePercent: json.scorePercent,
+        elapsedSeconds: json.elapsedSeconds,
+        results: json.results,
+      });
+      if (json.progress) {
+        setData((prev) => (prev ? { ...prev, progress: { ...prev.progress, ...json.progress } } : prev));
+      }
+      toast.success(
+        json.missionReward?.xpAwardedNow
+          ? `Test submitted: ${json.scorePercent}% (+${json.missionReward.xpAwardedNow} XP)`
+          : `Test submitted: ${json.scorePercent}%`,
+      );
+      onProgressUpdated?.();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Test submission failed');
+    } finally {
+      setTestSubmitting(false);
+    }
+  };
+
+  const handleAskTutor = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!data) return;
-    setExplainLoading(true);
-    setExplainNotice(null);
-    setExplainResult(null);
+    if (!data || !tutorQuestion.trim()) return;
+    setTutorLoading(true);
+    setTutorNotice(null);
+    setTutorReply(null);
     try {
       const res = await authFetch('/api/v1/aptitude/ai/explain-concept', {
         method: 'POST',
-        body: JSON.stringify({ topicId: data.topic.id, specificQuestion: explainInput }),
-      });
-      const json = (await res.json()) as {
-        data?: {
-          intuitiveAnalogy: string;
-          stepByStepCoreIdea: string[];
-          commonPitfall: string;
-          quickCheckQuestion: string;
-        };
-        model?: string;
-        error?: { message: string };
-      };
-      if (!res.ok) {
-        setExplainNotice(json.error?.message || 'AI concept tutor unavailable.');
-        return;
-      }
-      if (json.data) {
-        setExplainResult({ ...json.data, model: json.model });
-      }
-    } catch (err) {
-      setExplainNotice(err instanceof Error ? err.message : 'AI concept request failed.');
-    } finally {
-      setExplainLoading(false);
-    }
-  };
-
-  const handleRequestProgressiveHint = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!data) return;
-    setHintLoading(true);
-    setHintNotice(null);
-    setHintResult(null);
-    try {
-      const res = await authFetch('/api/v1/aptitude/ai/progressive-hint', {
-        method: 'POST',
         body: JSON.stringify({
-          topicName: data.topic.name,
-          questionPrompt: hintPrompt,
-          hintLevel,
+          topicId: data.topic.id,
+          specificQuestion: tutorQuestion.trim(),
         }),
       });
       const json = (await res.json()) as {
-        data?: {
-          hint: string;
-          conceptSummary: string;
-          nextPracticeStep: string;
-        };
+        data?: { explanation?: string; summary?: string };
+        explanation?: string;
         error?: { message: string };
       };
       if (!res.ok) {
-        setHintNotice(json.error?.message || 'AI hint service unavailable.');
+        setTutorNotice(json.error?.message || 'AI Tutor is currently unavailable.');
         return;
       }
-      if (json.data) {
-        setHintResult(json.data);
-      }
+      setTutorReply(
+        json.data?.explanation || json.data?.summary || json.explanation || 'Explanation received.',
+      );
     } catch (err) {
-      setHintNotice(err instanceof Error ? err.message : 'AI hint request failed.');
+      setTutorNotice(err instanceof Error ? err.message : 'AI Tutor request failed.');
     } finally {
-      setHintLoading(false);
+      setTutorLoading(false);
     }
   };
 
-  const filteredQuestions = useMemo(() => {
-    if (!data) return [];
-    if (difficultyFilter === 'ALL') return data.questions;
-    return data.questions.filter((q) => q.difficulty === difficultyFilter);
-  }, [data, difficultyFilter]);
-
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
-  }
-
-  if (error || !data) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Unable to load Topic Lesson</CardTitle>
-          <CardDescription>{error || 'Unknown error'}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex gap-3">
-          <Button type="button" variant="outline" onClick={onBack}>
-            Back to Syllabus
-          </Button>
-          <Button type="button" onClick={() => void loadTopic()}>
-            Retry
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
+  const weakSubtopicsFromTest = useMemo(() => {
+    if (!testSummary) return [];
+    const missed = new Map<string, number>();
+    for (const r of testSummary.results) {
+      if (!r.isCorrect && r.subtopicTag) {
+        missed.set(r.subtopicTag, (missed.get(r.subtopicTag) ?? 0) + 1);
+      }
+    }
+    return Array.from(missed.entries()).sort((a, b) => b[1] - a[1]);
+  }, [testSummary]);
 
   const formatTimer = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -469,608 +444,1091 @@ export function TopicLessonView({ topicId, onBack, onProgressUpdated }: TopicLes
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  return (
-    <div className="space-y-4">
-      {/* Topic Lesson Header */}
-      <Card>
-        <CardContent className="p-4 sm:p-5">
-          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-start">
-            <div className="space-y-1.5 min-w-0">
-              <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 hover:underline cursor-pointer"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to Aptitude Syllabus
-              </button>
-              <p className="text-xs font-medium text-slate-500">
-                {data.subject?.name} · {data.topic.difficulty} · {data.topic.estimatedMinutes} min
-              </p>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-                {data.topic.name}
-              </h2>
-              <p className="max-w-[72ch] text-xs sm:text-sm text-slate-600">{data.topic.summary}</p>
-            </div>
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-right">
-                <p className="text-xs text-slate-500">Topic Mastery</p>
-                <p className="font-mono text-base font-bold text-slate-900 tabular-nums">
-                  {data.progress.completionPercent}% · {data.progress.masteryStatus}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleToggleBookmark()}
-              >
-                <Bookmark
-                  className="mr-1.5 h-4 w-4"
-                  fill={data.bookmarked ? 'currentColor' : 'none'}
-                />
-                {data.bookmarked ? 'Bookmarked' : 'Bookmark'}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={data.progress.lessonCompleted ? 'outline' : 'default'}
-                onClick={() => void handleMarkLessonComplete()}
-                disabled={completingLesson}
-              >
-                <CheckCircle2 className="mr-1.5 h-4 w-4" />
-                {data.progress.lessonCompleted
-                  ? 'Lesson Completed'
-                  : completingLesson
-                    ? 'Saving...'
-                    : 'Mark Lesson Complete'}
-              </Button>
+  if (error || !data) {
+    return (
+      <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+          Unable to load chapter
+        </h2>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{error}</p>
+        <div className="mt-4 flex gap-2">
+          <Button type="button" onClick={() => void loadChapter()}>
+            Retry
+          </Button>
+          <Button type="button" variant="outline" onClick={onBack}>
+            Back to Library
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const renderExerciseTab = (groupKey: ExerciseGroupKey) => {
+    const meta = EXERCISE_META[groupKey];
+    const items = exercises[groupKey];
+    return (
+      <div className="space-y-5">
+        <div className={`overflow-hidden rounded-xl border ${CALLOUT_STYLES.exercise.border} ${CALLOUT_STYLES.exercise.surface}`}>
+          <div className={`h-1 w-full ${CALLOUT_STYLES.exercise.topRule}`} />
+          <div className="p-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className={`text-[11px] font-bold uppercase tracking-wider ${CALLOUT_STYLES.exercise.tag}`}>
+                {meta.subtitle}
+              </p>
+              <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                {meta.title}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 max-w-[66ch]">
+                {meta.description}
+              </p>
+            </div>
+            <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-400 tabular-nums shrink-0">
+              <span>{items.length} questions</span>
+              <span>~{meta.recommendedMinutes} min</span>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
 
-      {/* Main Lesson Tabs */}
-      <Tabs defaultValue="lesson">
-        <TabsList className="flex flex-wrap h-auto">
-          <TabsTrigger value="lesson">Lesson &amp; Formulas</TabsTrigger>
-          <TabsTrigger value="practice">Practice Questions ({data.questions.length})</TabsTrigger>
-          <TabsTrigger value="timed">Timed Practice &amp; Assessment</TabsTrigger>
-          <TabsTrigger value="ai-tutor">AI Tutor &amp; Hints</TabsTrigger>
-        </TabsList>
+        {groupKey === 'D' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/25 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+            <span>
+              Prefer exam countdown conditions and a scored summary? Launch the full timed Chapter Test.
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSelectSection('chapter-test')}
+              className="font-semibold underline cursor-pointer"
+            >
+              Go to Chapter Test →
+            </button>
+          </div>
+        )}
 
-        {/* 1. Lesson, Formulas, Shortcuts, Solved Examples, Resources */}
-        <TabsContent value="lesson" className="space-y-4">
-          {data.lesson && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <Card className="lg:col-span-7">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-indigo-600" />
-                    <span>{data.lesson.title}</span>
-                  </CardTitle>
-                  <CardDescription>Introduction &amp; Concept Explanation</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="max-w-[72ch]">
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Introduction
-                    </h4>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-700">
-                      {data.lesson.introduction}
-                    </p>
-                  </div>
-                  <div className="max-w-[72ch]">
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Concept Explanation
-                    </h4>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-800">
-                      {data.lesson.conceptExplanation}
-                    </p>
-                  </div>
-                  {data.subtopics.length > 0 && (
-                    <div>
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Subtopics Covered
-                      </h4>
-                      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {data.subtopics.map((st) => (
-                          <div key={st.id} className="rounded-lg border border-slate-200 p-3">
-                            <p className="text-sm font-semibold text-slate-900">{st.title}</p>
-                            <p className="mt-0.5 text-xs text-slate-600">{st.summary}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+        {items.length === 0 ? (
+          <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-10 text-center text-sm text-slate-500">
+            No questions assigned to this exercise set yet.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {items.map((q, idx) => (
+              <ExerciseQuestionCard
+                key={q.id}
+                index={idx + 1}
+                question={q}
+                bookCode={bookCode}
+                onBookmarkedChange={(qId, bookmarked) => {
+                  setData((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          questions: prev.questions.map((item) =>
+                            item.id === qId ? { ...item, bookmarked } : item,
+                          ),
+                        }
+                      : prev,
+                  );
+                }}
+                onProgressUpdated={onProgressUpdated}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="rounded-2xl border border-stone-200/90 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950 overflow-hidden">
+      {/* Textbook Top Spine */}
+      <div className={`h-1.5 w-full ${book.accent.spineBar}`} />
+
+      {/* Chapter Header */}
+      <header className="border-b border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-4 sm:px-6 sm:py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100 cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Library
+            </button>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <span className={`font-semibold ${book.accent.ink}`}>
+              {data.chapterMeta?.bookNumber ?? 'BOOK 01'} · {data.chapterMeta?.bookTitle ?? data.subject?.name}
+            </span>
+            <ChevronRight className="h-3.5 w-3.5 hidden sm:inline" />
+            <span className="hidden sm:inline truncate max-w-60">
+              {data.chapterMeta?.unitTitle ?? data.topic.unitName}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleToggleChapterBookmark()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-stone-50 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <Bookmark
+                className={`h-3.5 w-3.5 ${data.bookmarked ? 'fill-amber-500 text-amber-500' : ''}`}
+              />
+              {data.bookmarked ? 'Bookmarked' : 'Bookmark'}
+            </button>
+            {!data.progress.lessonCompleted ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => void handleMarkLessonComplete()}
+                disabled={markingComplete}
+                className={`${book.accent.buttonBg} ${book.accent.buttonHover} text-white`}
+              >
+                <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                {markingComplete ? 'Saving...' : 'Mark Theory Complete'}
+              </Button>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 px-2">
+                <CheckCircle2 className="h-4 w-4" />
+                Theory Completed
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
+            <p className={`font-mono text-xs font-bold tracking-widest uppercase ${book.accent.ink}`}>
+              Chapter {String(chapterNum).padStart(2, '0')}
+              {data.chapterMeta?.totalChaptersInBook
+                ? ` of ${data.chapterMeta.totalChaptersInBook}`
+                : ''}
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              {data.topic.name}
+            </h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
+              <span className={`font-medium ${diffTheme.text}`}>{diffTheme.label}</span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" />
+                {data.topic.estimatedMinutes} min study time
+              </span>
+              <span>{data.examples.length} solved illustrations</span>
+              <span>{data.questions.length} exercise questions</span>
+            </div>
+          </div>
+
+          <div className="w-full sm:w-48 shrink-0">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-600 dark:text-slate-400 tabular-nums">
+              <span>Chapter Mastery</span>
+              <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                {data.progress.completionPercent}%
+              </span>
+            </div>
+            <div className={`mt-1 h-1.5 w-full rounded-full overflow-hidden ${book.accent.progressTrack}`}>
+              <div
+                className={`h-full transition-all duration-300 ${book.accent.progressFill}`}
+                style={{ width: `${data.progress.completionPercent}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Layout: Chapter Contents Rail + Paper Reading Column */}
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* Sticky Chapter Contents Rail (Desktop) + Horizontal Strip (Mobile) */}
+        <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-stone-200 dark:border-slate-800 bg-[#F5F3EE]/80 dark:bg-slate-900/50 p-3 lg:p-4">
+          <p className="hidden lg:block px-2.5 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Chapter Contents
+          </p>
+          <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+            {NAV_SECTIONS.map((sec) => {
+              const active = activeSection === sec.id;
+              let countLabel = '';
+              if (sec.id === 'illustrations') countLabel = String(data.examples.length);
+              if (sec.id === 'exercise-a') countLabel = String(exercises.A.length);
+              if (sec.id === 'exercise-b') countLabel = String(exercises.B.length);
+              if (sec.id === 'exercise-c') countLabel = String(exercises.C.length);
+              if (sec.id === 'exercise-d') countLabel = String(exercises.D.length);
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => handleSelectSection(sec.id)}
+                  className={`flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer shrink-0 lg:w-full ${
+                    active
+                      ? `${book.accent.buttonBg} text-white font-semibold`
+                      : 'text-slate-700 hover:bg-stone-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <span className="lg:hidden">{sec.shortLabel}</span>
+                  <span className="hidden lg:inline truncate">{sec.label}</span>
+                  {countLabel && (
+                    <span
+                      className={`font-mono text-[10px] tabular-nums ${
+                        active ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      {countLabel}
+                    </span>
                   )}
-                </CardContent>
-              </Card>
+                </button>
+              );
+            })}
+          </nav>
 
-              <Card className="lg:col-span-5">
-                <CardHeader>
-                  <CardTitle>Important Formulas &amp; Shortcuts</CardTitle>
-                  <CardDescription>High-speed placement test techniques</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
-                  <div className="space-y-3">
-                    {data.formulas.map((f) => (
-                      <div key={f.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-                        <p className="text-xs font-semibold text-indigo-700">{f.title}</p>
-                        <p className="mt-1 font-mono text-sm font-semibold text-slate-900">
-                          {f.expression}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-600">{f.usageNotes}</p>
-                      </div>
+          {/* Compact Chapter Stats */}
+          <div className="hidden lg:block mt-6 pt-4 border-t border-stone-200/90 dark:border-slate-800 px-2 space-y-2 text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
+            <div className="flex justify-between">
+              <span>Attempted</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                {data.progress.questionsAttempted}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Correct</span>
+              <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                {data.progress.questionsCorrect}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span>Best Test Score</span>
+              <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                {data.progress.assessmentBestScore}%
+              </span>
+            </div>
+          </div>
+        </aside>
+
+        {/* Paper Reading Canvas */}
+        <main className="lg:col-span-9 p-4 sm:p-6 lg:p-8 space-y-6">
+          {/* 1. INTRODUCTION */}
+          {activeSection === 'intro' && (
+            <div className="space-y-6 max-w-3xl">
+              <section className="space-y-3">
+                <p className={`font-mono text-xs font-bold uppercase tracking-wider ${book.accent.ink}`}>
+                  Section {chapterNum}.0 · Chapter Introduction
+                </p>
+                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                  {data.lesson?.title || data.topic.name}
+                </h2>
+                <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-300 max-w-[70ch]">
+                  {data.lesson?.introduction || data.topic.summary}
+                </p>
+              </section>
+
+              {data.topic.whyImportant && (
+                <div className={`overflow-hidden rounded-xl border ${CALLOUT_STYLES.note.border} ${CALLOUT_STYLES.note.surface}`}>
+                  <div className={`h-1 w-full ${CALLOUT_STYLES.note.topRule}`} />
+                  <div className="p-4 sm:p-5">
+                    <p className={`text-[11px] font-bold uppercase tracking-wider ${CALLOUT_STYLES.note.tag}`}>
+                      Why This Chapter Matters
+                    </p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+                      {data.topic.whyImportant}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Learning Objectives
+                  </h3>
+                  <ul className="mt-3 space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-disc pl-4 leading-relaxed">
+                    {(data.topic.learningObjectives && data.topic.learningObjectives.length > 0
+                      ? data.topic.learningObjectives
+                      : [
+                          `Understand fundamental rules and notation of ${data.topic.name}.`,
+                          'Study worked illustrations from basic to advanced exam difficulty.',
+                          'Memorize time-saving formulas and shortcuts.',
+                          'Complete Exercises A, B, C, and timed Exercise D.',
+                        ]
+                    ).map((obj, idx) => (
+                      <li key={idx}>{obj}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Prerequisites
+                  </h3>
+                  {data.lesson?.prerequisites && data.lesson.prerequisites.length > 0 ? (
+                    <ul className="mt-3 space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-disc pl-4 leading-relaxed">
+                      {data.lesson.prerequisites.map((pre, idx) => (
+                        <li key={idx}>{pre}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                      Basic arithmetic operations and careful reading of problem conditions.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Study Sequence in This Chapter
+                </h3>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs text-slate-700 dark:text-slate-300">
+                  {data.subtopics.map((s, idx) => (
+                    <div key={s.id} className="flex items-start gap-2 rounded-lg bg-stone-50 dark:bg-slate-800/50 px-3 py-2">
+                      <span className={`font-mono font-bold ${book.accent.ink}`}>
+                        {chapterNum}.{idx + 1}
+                      </span>
+                      <span>{s.title}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 pt-3 border-t border-stone-100 dark:border-slate-800">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => handleSelectSection('theory')}
+                    className={`${book.accent.buttonBg} ${book.accent.buttonHover} text-white`}
+                  >
+                    Start Reading Theory &amp; Concepts
+                    <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 2. THEORY & CONCEPTS */}
+          {activeSection === 'theory' && (
+            <div className="space-y-6 max-w-3xl">
+              <div className="border-b border-stone-300/80 dark:border-slate-800 pb-3">
+                <p className={`font-mono text-xs font-bold uppercase tracking-wider ${book.accent.ink}`}>
+                  Part II · Theory &amp; Core Concepts
+                </p>
+                <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                  {data.topic.name} — Concepts &amp; Rules
+                </h2>
+              </div>
+
+              {theorySections.map((sec) => (
+                <section
+                  key={sec.sectionNumber}
+                  className={`overflow-hidden rounded-xl border ${CALLOUT_STYLES.theory.border} bg-white dark:bg-slate-900`}
+                >
+                  <div className="px-5 py-4 border-b border-stone-100 dark:border-slate-800 flex items-baseline gap-2.5">
+                    <span className={`font-mono text-sm font-bold ${book.accent.ink}`}>
+                      {sec.sectionNumber}
+                    </span>
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                      {sec.title}
+                    </h3>
+                  </div>
+                  <div className="p-5 space-y-3 text-sm sm:text-[15px] leading-relaxed text-slate-800 dark:text-slate-200 max-w-[72ch]">
+                    {sec.paragraphs.map((p, idx) => (
+                      <p key={idx}>{p}</p>
                     ))}
                   </div>
+                </section>
+              ))}
 
-                  <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Shortcuts &amp; Techniques
-                    </h4>
-                    <ul className="mt-2 space-y-2 text-sm text-slate-700">
-                      {data.lesson.shortcutsAndTechniques.map((tip, idx) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                          <span>{tip}</span>
-                        </li>
+              {/* Embedded Formula Summary Panel */}
+              {data.formulas.length > 0 && (
+                <div className={`overflow-hidden rounded-xl border ${CALLOUT_STYLES.formula.border} ${CALLOUT_STYLES.formula.surface}`}>
+                  <div className={`h-1 w-full ${CALLOUT_STYLES.formula.topRule}`} />
+                  <div className="p-5 space-y-3">
+                    <h3 className={`inline-flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider ${CALLOUT_STYLES.formula.tag}`}>
+                      <Calculator className="h-4 w-4" />
+                      Key Formulas &amp; Notation
+                    </h3>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {data.formulas.map((f) => (
+                        <div
+                          key={f.id}
+                          className="rounded-lg border border-blue-200/70 dark:border-blue-900/50 bg-white dark:bg-slate-900 p-3.5"
+                        >
+                          <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                            {f.title}
+                          </p>
+                          <p className="mt-1.5 font-mono text-xs sm:text-sm font-semibold text-blue-900 dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/40 rounded px-2.5 py-1.5">
+                            {f.expression}
+                          </p>
+                          <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">
+                            {f.usageNotes}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Common Mistakes Callout */}
+              {data.lesson?.commonMistakes && data.lesson.commonMistakes.length > 0 && (
+                <div className={`overflow-hidden rounded-xl border ${CALLOUT_STYLES.mistake.border} ${CALLOUT_STYLES.mistake.surface}`}>
+                  <div className={`h-1 w-full ${CALLOUT_STYLES.mistake.topRule}`} />
+                  <div className="p-5">
+                    <h3 className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${CALLOUT_STYLES.mistake.tag}`}>
+                      <AlertTriangle className="h-4 w-4" />
+                      Common Mistakes to Avoid
+                    </h3>
+                    <ul className="mt-2.5 space-y-1.5 text-xs sm:text-sm text-rose-950 dark:text-rose-100 list-disc pl-4 leading-relaxed">
+                      {data.lesson.commonMistakes.map((m, idx) => (
+                        <li key={idx}>{m}</li>
                       ))}
                     </ul>
                   </div>
+                </div>
+              )}
 
-                  <div className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3.5">
-                    <p className="text-xs font-semibold text-indigo-800">Revision Recommendation</p>
-                    <p className="mt-1 text-xs text-slate-700">
-                      {data.lesson.revisionRecommendations}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-
-          {/* Solved Examples & Lesson Resources */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <Card className="lg:col-span-8">
-              <CardHeader>
-                <CardTitle>Solved Examples</CardTitle>
-                <CardDescription>Step-by-step walkthroughs before attempting practice sets</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {data.examples.map((ex) => (
-                  <div key={ex.id} className="rounded-lg border border-slate-200 p-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-slate-900">{ex.title}</p>
-                      <span className="text-xs font-medium text-slate-500">{ex.difficulty}</span>
-                    </div>
-                    <p className="mt-2 text-sm font-medium text-slate-800">{ex.problemStatement}</p>
-                    <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-slate-600">
-                      {ex.solutionSteps.map((step, i) => (
-                        <li key={i}>{step}</li>
-                      ))}
-                    </ol>
-                    <p className="mt-3 font-mono text-xs font-semibold text-emerald-700">
-                      Final Answer: {ex.finalAnswer}
-                    </p>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            <Card className="lg:col-span-4">
-              <CardHeader>
-                <CardTitle>Study Resources</CardTitle>
-                <CardDescription>Reference sheets &amp; revision notes</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {data.resources.map((resItem) => (
-                  <div key={resItem.id} className="rounded-lg border border-slate-200 p-3.5">
-                    <p className="text-xs font-semibold text-indigo-700">{resItem.resourceType}</p>
-                    <p className="mt-0.5 text-sm font-semibold text-slate-900">{resItem.title}</p>
-                    <p className="mt-1 text-xs text-slate-600">{resItem.contentSummary}</p>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* 2. Tiered Practice Questions + AI Practice Generator */}
-        <TabsContent value="practice" className="space-y-4">
-          <Card>
-            <CardContent className="flex flex-col justify-between gap-3 p-3.5 sm:flex-row sm:items-center">
-              <div className="flex flex-wrap items-center gap-2">
-                {(['ALL', 'EASY', 'MEDIUM', 'HARD'] as const).map((lvl) => (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => setDifficultyFilter(lvl)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                      difficultyFilter === lvl
-                        ? 'bg-slate-900 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {lvl === 'ALL'
-                      ? 'All Levels'
-                      : lvl === 'EASY'
-                        ? 'Beginner (Easy)'
-                        : lvl === 'MEDIUM'
-                          ? 'Intermediate (Medium)'
-                          : 'Advanced (Hard)'}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={aiGenDifficulty}
-                  onChange={(e) => setAiGenDifficulty(e.target.value as 'EASY' | 'MEDIUM' | 'HARD')}
-                  aria-label="AI Question Difficulty"
-                  className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-900"
-                >
-                  <option value="EASY">Easy</option>
-                  <option value="MEDIUM">Medium</option>
-                  <option value="HARD">Hard</option>
-                </select>
+              <div className="flex justify-end pt-2">
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
-                  onClick={() => void handleGenerateAiQuestion()}
-                  disabled={aiGenLoading}
+                  onClick={() => handleSelectSection('illustrations')}
+                  className={`${book.accent.buttonBg} ${book.accent.buttonHover} text-white`}
                 >
-                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                  {aiGenLoading ? 'Generating...' : 'AI Practice Question'}
+                  Continue to Solved Illustrations
+                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                 </Button>
               </div>
-            </CardContent>
-          </Card>
-
-          {aiGenNotice && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              {aiGenNotice}
             </div>
           )}
 
-          <div className="space-y-3">
-            {filteredQuestions.map((q, idx) => {
-              const fb = questionFeedback[q.id];
-              return (
-                <Card key={q.id}>
-                  <CardHeader className="p-4 pb-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-indigo-700">
-                        Question {idx + 1} · {q.difficulty}
-                        {q.isAiGenerated && (
-                          <span className="ml-2 text-amber-700">
-                            · AI-Generated {q.isVerified ? '(Verified)' : '(Pending Trainer Review)'}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    <CardTitle className="mt-1 text-sm sm:text-[15px] font-medium leading-snug max-w-[76ch]">
-                      {q.prompt}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3 px-4 pb-4 pt-0">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {q.options.map((opt) => {
-                        const selected = selectedOptions[q.id] === opt.id;
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() =>
-                              setSelectedOptions((prev) => ({ ...prev, [q.id]: opt.id }))
-                            }
-                            className={`flex items-start gap-2 rounded-lg border p-2.5 text-left text-xs sm:text-sm transition-colors cursor-pointer ${
-                              selected
-                                ? 'border-indigo-600 bg-indigo-50/70 text-slate-900'
-                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                            }`}
-                          >
-                            <span className="font-mono text-xs font-bold text-indigo-700">
-                              {opt.label}.
-                            </span>
-                            <span>{opt.optionText}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+          {/* 3. SOLVED ILLUSTRATIONS */}
+          {activeSection === 'illustrations' && (
+            <div className="space-y-5 max-w-3xl">
+              <div className="flex flex-col gap-3 border-b border-stone-300/80 dark:border-slate-800 pb-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className={`font-mono text-xs font-bold uppercase tracking-wider ${CALLOUT_STYLES.illustration.tag}`}>
+                    Part III · Worked Examples
+                  </p>
+                  <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                    Solved Illustrations ({data.examples.length})
+                  </h2>
+                </div>
+                <div className="flex items-center gap-1 text-xs">
+                  {(
+                    [
+                      ['ALL', 'All'],
+                      ['EASY', 'Basic'],
+                      ['MEDIUM', 'Intermediate'],
+                      ['HARD', 'Advanced'],
+                    ] as const
+                  ).map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setIllustrationFilter(k)}
+                      className={`rounded-md px-2.5 py-1 font-medium cursor-pointer ${
+                        illustrationFilter === k
+                          ? 'bg-emerald-700 text-white dark:bg-emerald-600'
+                          : 'text-slate-600 hover:bg-stone-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
+              {filteredIllustrations.length === 0 ? (
+                <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-10 text-center text-sm text-slate-500">
+                  No solved illustrations match this difficulty filter.
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {filteredIllustrations.map((ex, idx) => {
+                    const exDiff = getDifficultyTheme(ex.difficulty);
+                    return (
+                      <article
+                        key={ex.id}
+                        className={`overflow-hidden rounded-xl border ${CALLOUT_STYLES.illustration.border} ${CALLOUT_STYLES.illustration.surface}`}
+                      >
+                        <div className={`h-1 w-full ${CALLOUT_STYLES.illustration.topRule}`} />
+                        <div className="p-5 space-y-4">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                              <span className={`font-mono text-sm mr-2 ${CALLOUT_STYLES.illustration.tag}`}>
+                                Illustration {idx + 1}.
+                              </span>
+                              {ex.title}
+                            </h3>
+                            <span className={`text-xs font-medium ${exDiff.text}`}>
+                              {exDiff.shortLabel}
+                            </span>
+                          </div>
+
+                          <div className="rounded-lg bg-stone-50 dark:bg-slate-800/60 p-3.5 text-sm text-slate-900 dark:text-slate-100 leading-relaxed">
+                            {ex.problemStatement}
+                          </div>
+
+                          {(ex.givenInfo || ex.requiredResult || ex.formulaUsed) && (
+                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
+                              {ex.givenInfo && (
+                                <div className="rounded-md border border-stone-200 dark:border-slate-800 p-2.5">
+                                  <span className="block font-bold uppercase tracking-wider text-[10px] text-slate-500">
+                                    Given Information
+                                  </span>
+                                  <span className="mt-0.5 block text-slate-800 dark:text-slate-200">
+                                    {ex.givenInfo}
+                                  </span>
+                                </div>
+                              )}
+                              {ex.formulaUsed && (
+                                <div className={`rounded-md border p-2.5 ${CALLOUT_STYLES.formula.border} ${CALLOUT_STYLES.formula.surface}`}>
+                                  <span className={`block font-bold uppercase tracking-wider text-[10px] ${CALLOUT_STYLES.formula.tag}`}>
+                                    Formula / Concept Used
+                                  </span>
+                                  <span className="mt-0.5 block font-mono text-slate-900 dark:text-slate-100">
+                                    {ex.formulaUsed}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          <div>
+                            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                              <ListOrdered className="h-3.5 w-3.5" />
+                              Step-by-Step Solution
+                            </p>
+                            <ol className="mt-2 space-y-1.5 text-sm text-slate-800 dark:text-slate-200 list-decimal pl-5 leading-relaxed">
+                              {ex.solutionSteps.map((step, sIdx) => (
+                                <li key={sIdx}>{step}</li>
+                              ))}
+                            </ol>
+                          </div>
+
+                          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between border-t border-stone-200 dark:border-slate-800 pt-3">
+                            <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                              Final Answer: <span className="font-mono">{ex.finalAnswer}</span>
+                            </p>
+                            {ex.shortcutUsed && (
+                              <div className={`rounded-md border px-3 py-1.5 text-xs ${CALLOUT_STYLES.shortcut.border} ${CALLOUT_STYLES.shortcut.surface}`}>
+                                <span className={`font-bold ${CALLOUT_STYLES.shortcut.tag}`}>Shortcut: </span>
+                                <span className="text-slate-800 dark:text-slate-200">{ex.shortcutUsed}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => handleSelectSection('shortcuts')}
+                  className={`${book.accent.buttonBg} ${book.accent.buttonHover} text-white`}
+                >
+                  Continue to Shortcuts &amp; Formulas
+                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* 4. IMPORTANT SHORTCUTS AND EXAMINATION TECHNIQUES */}
+          {activeSection === 'shortcuts' && (
+            <div className="space-y-6 max-w-3xl">
+              <div className="border-b border-stone-300/80 dark:border-slate-800 pb-3">
+                <p className={`font-mono text-xs font-bold uppercase tracking-wider ${CALLOUT_STYLES.shortcut.tag}`}>
+                  Part IV · Speed &amp; Exam Methods
+                </p>
+                <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                  Important Shortcuts &amp; Examination Techniques
+                </h2>
+              </div>
+
+              {data.lesson?.shortcutCards && data.lesson.shortcutCards.length > 0 ? (
+                <div className="space-y-4">
+                  {data.lesson.shortcutCards.map((sc, idx) => (
+                    <article
+                      key={idx}
+                      className={`overflow-hidden rounded-xl border ${CALLOUT_STYLES.shortcut.border} ${CALLOUT_STYLES.shortcut.surface}`}
+                    >
+                      <div className={`h-1 w-full ${CALLOUT_STYLES.shortcut.topRule}`} />
+                      <div className="p-5 space-y-2.5">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h3 className="inline-flex items-center gap-1.5 text-base font-bold text-slate-900 dark:text-slate-100">
+                            <Zap className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                            {sc.name}
+                          </h3>
+                          {sc.timeSaving && (
+                            <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                              {sc.timeSaving}
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-mono text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-amber-200/70 dark:border-amber-900/50 rounded-md px-3 py-2">
+                          {sc.trick}
+                        </p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs text-slate-700 dark:text-slate-300">
+                          <p>
+                            <span className="font-bold text-slate-900 dark:text-slate-100">When to use: </span>
+                            {sc.whenToUse}
+                          </p>
+                          <p>
+                            <span className="font-bold text-slate-900 dark:text-slate-100">Example: </span>
+                            {sc.workedExample}
+                          </p>
+                        </div>
+                        {sc.commonMistake && (
+                          <p className="text-xs text-rose-800 dark:text-rose-300 pt-1">
+                            <span className="font-bold">Warning: </span>
+                            {sc.commonMistake}
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className={`rounded-xl border p-5 ${CALLOUT_STYLES.shortcut.border} ${CALLOUT_STYLES.shortcut.surface}`}>
+                  <ul className="space-y-2 text-sm text-slate-800 dark:text-slate-200 list-disc pl-5">
+                    {(data.lesson?.shortcutsAndTechniques ?? []).map((s, idx) => (
+                      <li key={idx}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {data.formulas.length > 0 && (
+                <div className={`overflow-hidden rounded-xl border ${CALLOUT_STYLES.formula.border} ${CALLOUT_STYLES.formula.surface}`}>
+                  <div className={`h-1 w-full ${CALLOUT_STYLES.formula.topRule}`} />
+                  <div className="p-5 space-y-3">
+                    <h3 className={`text-sm font-bold uppercase tracking-wider ${CALLOUT_STYLES.formula.tag}`}>
+                      Complete Formula Reference Sheet
+                    </h3>
+                    <div className="divide-y divide-blue-200/60 dark:divide-blue-900/40">
+                      {data.formulas.map((f) => (
+                        <div key={f.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                          <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                              {f.title}
+                            </p>
+                            <code className="font-mono text-xs sm:text-sm font-semibold text-blue-900 dark:text-blue-300">
+                              {f.expression}
+                            </code>
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-slate-400">{f.usageNotes}</p>
+                          {f.workedExample && (
+                            <p className="text-xs text-slate-700 dark:text-slate-300">
+                              <span className="font-semibold">Worked note: </span>
+                              {f.workedExample}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => handleSelectSection('exercise-a')}
+                  className={`${book.accent.buttonBg} ${book.accent.buttonHover} text-white`}
+                >
+                  Begin Exercise A — Fundamental
+                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* 5-8. EXERCISES A / B / C / D */}
+          {activeSection === 'exercise-a' && renderExerciseTab('A')}
+          {activeSection === 'exercise-b' && renderExerciseTab('B')}
+          {activeSection === 'exercise-c' && renderExerciseTab('C')}
+          {activeSection === 'exercise-d' && renderExerciseTab('D')}
+
+          {/* 9. CHAPTER TEST */}
+          {activeSection === 'chapter-test' && (
+            <div className="space-y-5 max-w-3xl">
+              <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className={`font-mono text-xs font-bold uppercase tracking-wider ${book.accent.ink}`}>
+                    Chapter Examination
+                  </p>
+                  <h2 className="mt-0.5 text-xl font-bold text-slate-900 dark:text-slate-100">
+                    {data.topic.name} — Timed Test ({testQuestions.length} Questions)
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Mixed-difficulty chapter assessment with weak-subtopic analysis and full solutions.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  {testRunning && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md bg-stone-100 dark:bg-slate-800 px-3 py-1.5 font-mono text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                      <Timer className="h-4 w-4 text-amber-600" />
+                      {formatTimer(testElapsed)}
+                    </span>
+                  )}
+                  {!testRunning && !testSummary && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={testQuestions.length === 0}
+                      onClick={() => {
+                        setTestElapsed(0);
+                        setTestRunning(true);
+                      }}
+                      className={`${book.accent.buttonBg} ${book.accent.buttonHover} text-white`}
+                    >
+                      <Play className="mr-1.5 h-3.5 w-3.5" />
+                      Start Chapter Test
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              {testRunning && (
+                <div className="space-y-4">
+                  {testQuestions.map((q, idx) => (
+                    <article
+                      key={q.id}
+                      className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3"
+                    >
+                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                        <span className={`font-mono font-bold mr-2 ${book.accent.ink}`}>
+                          Q{idx + 1}.
+                        </span>
+                        {q.prompt}
+                      </p>
+                      {q.visualType && q.visualType !== 'NONE' && (
+                        <VisualDiagramViewer
+                          visualType={q.visualType}
+                          visualData={q.visualData}
+                          imageUrl={q.imageUrl}
+                          imageAltText={q.imageAltText}
+                          compact
+                        />
+                      )}
+                      {q.questionType === 'NUMERIC' ? (
+                        <div className="max-w-xs relative">
+                          <Input
+                            type="text"
+                            inputMode="decimal"
+                            value={testAnswersNum[q.id] ?? ''}
+                            onChange={(e) =>
+                              setTestAnswersNum((prev) => ({ ...prev, [q.id]: e.target.value }))
+                            }
+                            placeholder="Enter numeric value..."
+                            className="font-mono text-sm pr-14"
+                          />
+                          {q.unitLabel && (
+                            <span className="pointer-events-none absolute right-3 top-2.5 text-xs text-slate-500">
+                              {q.unitLabel}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {q.options.map((opt) => {
+                            const picked = testAnswersMcq[q.id] === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  setTestAnswersMcq((prev) => ({ ...prev, [q.id]: opt.id }))
+                                }
+                                className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-left text-xs sm:text-sm cursor-pointer ${
+                                  picked
+                                    ? `${book.accent.softBorder} ${book.accent.softSurface} text-slate-900 dark:text-slate-50`
+                                    : 'border-stone-200 dark:border-slate-800 hover:bg-stone-50 dark:hover:bg-slate-800/70'
+                                }`}
+                              >
+                                <span className="font-mono font-bold">({opt.label})</span>
+                                <span>{opt.optionText}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      onClick={() => void handleSubmitChapterTest()}
+                      disabled={testSubmitting}
+                      className={`${book.accent.buttonBg} ${book.accent.buttonHover} text-white`}
+                    >
+                      <FileCheck2 className="mr-1.5 h-4 w-4" />
+                      {testSubmitting ? 'Grading Test...' : 'Submit Chapter Test'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {testSummary && (
+                <div className="space-y-5">
+                  {/* Performance Summary */}
+                  <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                        Test Performance Summary
+                      </h3>
                       <Button
                         type="button"
                         size="sm"
-                        onClick={() => void handleSubmitPracticeAnswer(q.id)}
-                        disabled={submittingQuestionId === q.id}
+                        variant="outline"
+                        onClick={() => {
+                          setTestSummary(null);
+                          setTestAnswersMcq({});
+                          setTestAnswersNum({});
+                          setTestElapsed(0);
+                          setTestRunning(true);
+                        }}
                       >
-                        {submittingQuestionId === q.id ? 'Checking...' : 'Check Answer'}
+                        <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                        Retry Test
                       </Button>
                     </div>
-
-                    {fb && (
-                      <div
-                        className={`rounded-lg border p-3.5 text-sm ${
-                          fb.isCorrect
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
-                            : 'border-rose-200 bg-rose-50 text-rose-950'
-                        }`}
-                      >
-                        <p className="font-semibold">
-                          {fb.isCorrect
-                            ? 'Correct Answer!'
-                            : `Incorrect — Correct option is ${fb.correctLabel ?? 'verified below'}. Added to Revision Centre.`}
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div className="rounded-lg bg-stone-50 dark:bg-slate-800/60 p-3">
+                        <p className="text-[11px] text-slate-500">Score</p>
+                        <p className="font-mono text-xl font-bold text-slate-900 dark:text-slate-50 tabular-nums">
+                          {testSummary.correctCount}/{testSummary.totalQuestions}
                         </p>
-                        <p className="mt-1 text-xs leading-relaxed opacity-90">{fb.explanation}</p>
+                      </div>
+                      <div className="rounded-lg bg-stone-50 dark:bg-slate-800/60 p-3">
+                        <p className="text-[11px] text-slate-500">Accuracy</p>
+                        <p className="font-mono text-xl font-bold text-slate-900 dark:text-slate-50 tabular-nums">
+                          {testSummary.scorePercent}%
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-stone-50 dark:bg-slate-800/60 p-3">
+                        <p className="text-[11px] text-slate-500">Time Taken</p>
+                        <p className="font-mono text-xl font-bold text-slate-900 dark:text-slate-50 tabular-nums">
+                          {formatTimer(testSummary.elapsedSeconds)}
+                        </p>
+                      </div>
+                      <div className="rounded-lg bg-stone-50 dark:bg-slate-800/60 p-3">
+                        <p className="text-[11px] text-slate-500">Incorrect</p>
+                        <p className="font-mono text-xl font-bold text-rose-700 dark:text-rose-400 tabular-nums">
+                          {testSummary.totalQuestions - testSummary.correctCount}
+                        </p>
+                      </div>
+                    </div>
+
+                    {weakSubtopicsFromTest.length > 0 && (
+                      <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/25 p-3.5 text-xs">
+                        <p className="font-bold text-amber-900 dark:text-amber-300">
+                          Recommended Revision Subtopics
+                        </p>
+                        <p className="mt-1 text-amber-950 dark:text-amber-100">
+                          {weakSubtopicsFromTest.map(([tag, cnt]) => `${tag} (${cnt} missed)`).join(' · ')}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSection('revision')}
+                          className="mt-2 font-semibold underline text-amber-900 dark:text-amber-300 cursor-pointer"
+                        >
+                          Open Quick Revision Sheet →
+                        </button>
                       </div>
                     )}
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </TabsContent>
+                  </div>
 
-        {/* 3. Timed Practice & Topic Assessment */}
-        <TabsContent value="timed" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Clock className="h-5 w-5 text-indigo-600" />
-                    <span>Timed Practice &amp; Topic Assessment</span>
-                  </CardTitle>
-                  <CardDescription>
-                    Best Timed Score: {data.progress.timedPracticeBestScore}% · Best Assessment Score:{' '}
-                    {data.progress.assessmentBestScore}%
-                  </CardDescription>
+                  {/* Detailed Solution Review */}
+                  <div className="space-y-3">
+                    {testSummary.results.map((r, idx) => (
+                      <div
+                        key={r.questionId}
+                        className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-xs sm:text-sm space-y-1.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 font-semibold">
+                            {r.isCorrect ? (
+                              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-rose-600" />
+                            )}
+                            Question {idx + 1}: {r.isCorrect ? 'Correct' : 'Incorrect'}
+                          </span>
+                          <span className="font-mono text-xs text-slate-700 dark:text-slate-300">
+                            Answer:{' '}
+                            {r.questionType === 'NUMERIC'
+                              ? `${r.correctNumeric ?? ''}${r.unitLabel ? ` ${r.unitLabel}` : ''}`
+                              : `(${r.correctLabel}) ${r.correctOptionText ?? ''}`}
+                          </span>
+                        </div>
+                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                          {r.explanation}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
+              )}
+            </div>
+          )}
 
-                {examActive && (
-                  <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 font-mono text-lg font-bold text-indigo-800 tabular-nums">
-                    {formatTimer(examSecondsLeft)}
+          {/* 10. QUICK REVISION */}
+          {activeSection === 'revision' && (
+            <div className="space-y-6 max-w-3xl">
+              <div className="border-b border-stone-300/80 dark:border-slate-800 pb-3">
+                <p className={`font-mono text-xs font-bold uppercase tracking-wider ${book.accent.ink}`}>
+                  Chapter Summary &amp; Revision Sheet
+                </p>
+                <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                  Quick Revision — {data.topic.name}
+                </h2>
+              </div>
+
+              {data.lesson?.revisionRecommendations && (
+                <div className={`rounded-xl border p-5 ${CALLOUT_STYLES.note.border} ${CALLOUT_STYLES.note.surface}`}>
+                  <h3 className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${CALLOUT_STYLES.note.tag}`}>
+                    <Lightbulb className="h-4 w-4" />
+                    High-Yield Revision Advice
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+                    {data.lesson.revisionRecommendations}
+                  </p>
+                </div>
+              )}
+
+              {data.formulas.length > 0 && (
+                <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2.5">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Formula Flash Sheet
+                  </h3>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {data.formulas.map((f) => (
+                      <div key={f.id} className="rounded-lg bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 p-3">
+                        <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">{f.title}</p>
+                        <p className="mt-1 font-mono text-xs text-blue-900 dark:text-blue-300">{f.expression}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Inline Concept Tutor */}
+              <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+                <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+                  <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                  Ask AI Concept Tutor About This Chapter
+                </h3>
+                <form onSubmit={(e) => void handleAskTutor(e)} className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    value={tutorQuestion}
+                    onChange={(e) => setTutorQuestion(e.target.value)}
+                    placeholder={`Ask a conceptual doubt about ${data.topic.name}...`}
+                    className="flex-1 bg-white dark:bg-slate-950"
+                  />
+                  <Button type="submit" size="sm" disabled={tutorLoading}>
+                    {tutorLoading ? 'Explaining...' : 'Ask Tutor'}
+                  </Button>
+                </form>
+                {tutorNotice && (
+                  <p className="text-xs text-amber-800 dark:text-amber-300">{tutorNotice}</p>
+                )}
+                {tutorReply && (
+                  <div className="rounded-lg bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/50 p-3.5 text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+                    {tutorReply}
                   </div>
                 )}
               </div>
-            </CardHeader>
 
-            <CardContent className="space-y-5">
-              {!examActive && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <select
-                    value={examMode}
-                    onChange={(e) =>
-                      setExamMode(e.target.value as 'TIMED_PRACTICE' | 'TOPIC_ASSESSMENT')
-                    }
-                    className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900"
-                    aria-label="Timed Session Mode"
-                  >
-                    <option value="TIMED_PRACTICE">Timed Speed Practice (5 min sprint)</option>
-                    <option value="TOPIC_ASSESSMENT">Topic Mastery Assessment (10 min)</option>
-                  </select>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      const secs = examMode === 'TIMED_PRACTICE' ? 300 : 600;
-                      setExamSecondsLeft(secs);
-                      setExamTotalSeconds(secs);
-                      setExamAnswers({});
-                      setExamResult(null);
-                      setExamActive(true);
-                    }}
-                  >
-                    <Play className="mr-1.5 h-4 w-4" />
-                    Start Session
-                  </Button>
-                </div>
-              )}
-
-              {examActive && (
-                <div className="space-y-5">
-                  {data.questions.map((q, idx) => (
-                    <div key={q.id} className="rounded-xl border border-slate-200 p-4 space-y-3">
-                      <p className="text-sm font-semibold text-slate-900">
-                        Q{idx + 1}. {q.prompt}
-                      </p>
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {q.options.map((opt) => {
-                          const picked = examAnswers[q.id] === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() =>
-                                setExamAnswers((prev) => ({ ...prev, [q.id]: opt.id }))
-                              }
-                              className={`flex items-start gap-2 rounded-lg border p-2.5 text-left text-sm cursor-pointer ${
-                                picked
-                                  ? 'border-indigo-600 bg-indigo-50 text-slate-900'
-                                  : 'border-slate-200 hover:bg-slate-50'
-                              }`}
-                            >
-                              <span className="font-mono text-xs font-bold text-indigo-700">
-                                {opt.label}.
-                              </span>
-                              <span>{opt.optionText}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                  <div className="flex items-center gap-3">
-                    <Button
-                      type="button"
-                      onClick={() => void handleSubmitExam()}
-                      disabled={examSubmitting}
-                    >
-                      {examSubmitting ? 'Grading...' : 'Submit & Grade'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setExamActive(false)}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {examResult && (
-                <div className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/40 p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-base font-bold text-slate-900">
-                      Session Score: {examResult.scorePercent}% ({examResult.correctCount}/
-                      {examResult.totalQuestions})
-                    </p>
-                    <p className="font-mono text-xs text-slate-600 tabular-nums">
-                      Time: {examResult.elapsedSeconds}s
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    {examResult.results.map((r, i) => (
-                      <div key={r.questionId} className="rounded-lg border border-slate-200 bg-white p-3">
-                        <p
-                          className={`text-xs font-semibold ${
-                            r.isCorrect ? 'text-emerald-700' : 'text-rose-700'
-                          }`}
-                        >
-                          Question {i + 1}: {r.isCorrect ? 'Correct' : 'Incorrect (Queued for Revision)'}
+              {data.resources.length > 0 && (
+                <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2.5">
+                  <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <BookOpen className="h-4 w-4 text-slate-500" />
+                    Reference Sheets
+                  </h3>
+                  <div className="divide-y divide-stone-100 dark:divide-slate-800">
+                    {data.resources.map((res) => (
+                      <div key={res.id} className="py-2.5 first:pt-0 last:pb-0">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          {res.title}
                         </p>
-                        <p className="mt-1 text-xs text-slate-700">{r.explanation}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">
+                          {res.contentSummary}
+                        </p>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+            </div>
+          )}
 
-        {/* 4. AI Tutor: Explain Concept + Progressive 3-Level Hints */}
-        <TabsContent value="ai-tutor" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <HelpCircle className="h-5 w-5 text-indigo-600" />
-                <span>Explain Concept (Gemini AI)</span>
-              </CardTitle>
-              <CardDescription>
-                Ask about any formula, shortcut, or mental model inside {data.topic.name}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <form onSubmit={handleExplainConcept} className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="explainQ">What would you like clarified?</Label>
-                  <Input
-                    id="explainQ"
-                    value={explainInput}
-                    onChange={(e) => setExplainInput(e.target.value)}
-                    placeholder={`Why does the shortcut in ${data.topic.name} work?`}
-                    required
-                  />
+          {/* Previous / Next Chapter Editorial Footer */}
+          <footer className="mt-10 pt-5 border-t border-stone-300/80 dark:border-slate-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {data.prevChapter ? (
+              <button
+                type="button"
+                onClick={() => onSelectTopic?.(data.prevChapter!.id, 'intro')}
+                className="group flex items-center gap-2.5 rounded-lg border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-left hover:bg-stone-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-slate-100" />
+                <div>
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Previous Chapter
+                  </span>
+                  <span className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Ch. {data.prevChapter.chapterNumber}: {data.prevChapter.name}
+                  </span>
                 </div>
-                <Button type="submit" disabled={explainLoading}>
-                  {explainLoading ? 'Explaining...' : 'Explain Concept'}
-                </Button>
-              </form>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Book Index
+              </button>
+            )}
 
-              {explainNotice && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                  {explainNotice}
+            {data.nextChapter ? (
+              <button
+                type="button"
+                onClick={() => onSelectTopic?.(data.nextChapter!.id, 'intro')}
+                className="group flex items-center justify-end gap-2.5 rounded-lg border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-right hover:bg-stone-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <div>
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Next Chapter
+                  </span>
+                  <span className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Ch. {data.nextChapter.chapterNumber}: {data.nextChapter.name}
+                  </span>
                 </div>
-              )}
-
-              {explainResult && (
-                <div className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 text-sm">
-                  <p className="text-xs font-medium text-indigo-700">
-                    AI-Generated Explanation · {explainResult.model}
-                  </p>
-                  <p className="text-slate-800">{explainResult.intuitiveAnalogy}</p>
-                  <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
-                    {explainResult.stepByStepCoreIdea.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ul>
-                  <p className="text-xs text-amber-800">
-                    <span className="font-semibold">Common Pitfall:</span> {explainResult.commonPitfall}
-                  </p>
-                  <p className="text-xs font-medium text-indigo-900">
-                    Check Yourself: {explainResult.quickCheckQuestion}
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Lightbulb className="h-5 w-5 text-amber-600" />
-                <span>Progressive Hints (Levels 1–3)</span>
-              </CardTitle>
-              <CardDescription>
-                Get stepped hints before revealing the full solution
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <form onSubmit={handleRequestProgressiveHint} className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="hintPromptInput">Problem Statement</Label>
-                  <textarea
-                    id="hintPromptInput"
-                    rows={3}
-                    value={hintPrompt}
-                    onChange={(e) => setHintPrompt(e.target.value)}
-                    required
-                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <select
-                    value={hintLevel}
-                    onChange={(e) => setHintLevel(Number(e.target.value) as 1 | 2 | 3)}
-                    aria-label="Hint Level"
-                    className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900"
-                  >
-                    <option value={1}>Level 1 · Gentle Nudge</option>
-                    <option value={2}>Level 2 · Key Equation / Setup</option>
-                    <option value={3}>Level 3 · Detailed Near-Solution Clue</option>
-                  </select>
-                  <Button type="submit" disabled={hintLoading}>
-                    {hintLoading ? 'Generating Hint...' : 'Get Hint'}
-                  </Button>
-                </div>
-              </form>
-
-              {hintNotice && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                  {hintNotice}
-                </div>
-              )}
-
-              {hintResult && (
-                <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 text-sm">
-                  <p className="text-xs font-medium text-indigo-700">AI-Generated Level {hintLevel} Hint</p>
-                  <p className="text-slate-900">{hintResult.hint}</p>
-                  <p className="text-xs text-slate-700">
-                    <span className="font-semibold">Concept:</span> {hintResult.conceptSummary}
-                  </p>
-                  <p className="text-xs text-slate-700">
-                    <span className="font-semibold">Next Step:</span> {hintResult.nextPracticeStep}
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                <ArrowRight className="h-4 w-4 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-slate-100" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 cursor-pointer"
+              >
+                Finish Book — Back to Library
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </footer>
+        </main>
+      </div>
     </div>
   );
 }

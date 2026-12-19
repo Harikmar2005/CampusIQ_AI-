@@ -5,7 +5,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'rounded-[var(--card-radius)] border border-slate-200 bg-white text-slate-900 min-w-0',
+        'rounded-[var(--card-radius)] border border-slate-200 bg-white text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 min-w-0',
         className,
       )}
       {...props}
@@ -20,14 +20,14 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-sm sm:text-[15px] font-semibold leading-snug tracking-tight text-slate-900', className)}
+      className={cn('text-sm sm:text-[15px] font-semibold leading-snug tracking-tight text-slate-900 dark:text-slate-100', className)}
       {...props}
     />
   );
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-xs sm:text-[13px] leading-snug text-slate-500', className)} {...props} />;
+  return <p className={cn('text-xs sm:text-[13px] leading-snug text-slate-500 dark:text-slate-400', className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

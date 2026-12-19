@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { Button } from '@/src/components/ui/button';
 import { useAuth } from '@/src/context/AuthContext';
@@ -20,6 +20,7 @@ interface DashboardShellProps {
 }
 
 const SIDEBAR_STORAGE_KEY = 'placeprep_sidebar_collapsed';
+const THEME_STORAGE_KEY = 'placeprep_theme';
 
 export function DashboardShell({
   roleLabel,
@@ -31,6 +32,13 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const { user, college, signOut } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
+    } catch {
+      return false;
+    }
+  });
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
@@ -46,6 +54,15 @@ export function DashboardShell({
       // Ignore storage errors inside restricted browsing contexts
     }
   }, [collapsed]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, darkMode ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors inside restricted browsing contexts
+    }
+  }, [darkMode]);
 
   const activeNavLabel = navItems.find((n) => n.id === activeNavId)?.label ?? 'Overview';
 
@@ -204,10 +221,10 @@ export function DashboardShell({
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-slate-50 text-slate-900 overflow-x-clip">
+    <div className="flex min-h-screen w-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 overflow-x-clip">
       {/* Desktop Collapsible Sticky Sidebar */}
       <aside
-        className="hidden shrink-0 border-r border-slate-200 transition-[width] duration-200 lg:block"
+        className="hidden shrink-0 border-r border-slate-200 dark:border-slate-800 transition-[width] duration-200 lg:block"
         style={{
           width: collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
         }}
@@ -231,7 +248,7 @@ export function DashboardShell({
 
       {/* Main Content Viewport */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[var(--header-height)] items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 sm:px-5 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-[var(--header-height)] items-center justify-between gap-3 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 px-3 sm:px-5 lg:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
               type="button"
@@ -245,18 +262,27 @@ export function DashboardShell({
             </Button>
 
             <div className="flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="hidden truncate text-slate-500 sm:inline">{roleLabel}</span>
-              <span className="hidden text-slate-300 sm:inline" aria-hidden="true">
+              <span className="hidden truncate text-slate-500 dark:text-slate-400 sm:inline">{roleLabel}</span>
+              <span className="hidden text-slate-300 dark:text-slate-600 sm:inline" aria-hidden="true">
                 /
               </span>
-              <span className="truncate font-semibold text-slate-900">{activeNavLabel}</span>
+              <span className="truncate font-semibold text-slate-900 dark:text-slate-100">{activeNavLabel}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDarkMode((d) => !d)}
+              aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={darkMode ? 'Light mode' : 'Dark mode'}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+            >
+              {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             {primaryAction}
             <div
-              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-900 text-[11px] font-semibold text-white sm:flex"
+              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-900 dark:bg-indigo-600 text-[11px] font-semibold text-white sm:flex"
               title={user?.fullName || 'Account'}
             >
               {initials}

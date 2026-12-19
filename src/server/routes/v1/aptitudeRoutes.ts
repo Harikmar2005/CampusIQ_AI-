@@ -14,6 +14,7 @@ import {
   lessonExamples,
   lessonResources,
   questionOptions,
+  questionReports,
   questions,
   studentBookmarks,
   studentProfiles,
@@ -43,6 +44,14 @@ import {
   computeTopicCompletionPercent,
   recordVerifiedLearningEvent,
 } from '../../services/domain/missionService.ts';
+import {
+  ALLOWED_TEXTBOOK_SECTIONS,
+  TEXTBOOK_BOOKS,
+  getHomeChapterInfo,
+  getOrderedBookChapters,
+  getPrevNextChapters,
+  type BookCode,
+} from '../../../lib/textbookCatalog.ts';
 
 const router = Router();
 
@@ -76,16 +85,35 @@ router.get('/syllabus', async (req: AuthRequest, res, next) => {
       .from(aptitudeLessons)
       .groupBy(aptitudeLessons.topicId);
 
+    const illustrationCountsRaw = await db
+      .select({
+        topicId: aptitudeLessons.topicId,
+        count: sql<number>`count(${lessonExamples.id})::int`,
+      })
+      .from(aptitudeLessons)
+      .leftJoin(lessonExamples, eq(lessonExamples.lessonId, aptitudeLessons.id))
+      .groupBy(aptitudeLessons.topicId);
+
     const questionCountsRaw = await db
       .select({
         topicId: questions.aptitudeTopicId,
         count: sql<number>`count(*)::int`,
+        publishedCount: sql<number>`count(*) filter (where ${questions.verificationStatus} = 'PUBLISHED' and ${questions.isVerified} = true)::int`,
+        autoValidatedCount: sql<number>`count(*) filter (where ${questions.verificationStatus} = 'AUTO_VALIDATED')::int`,
+        visualCount: sql<number>`count(*) filter (where ${questions.visualType} <> 'NONE')::int`,
+        numericCount: sql<number>`count(*) filter (where ${questions.questionType} = 'NUMERIC')::int`,
+        easyCount: sql<number>`count(*) filter (where ${questions.difficulty} = 'EASY')::int`,
+        mediumCount: sql<number>`count(*) filter (where ${questions.difficulty} = 'MEDIUM')::int`,
+        hardCount: sql<number>`count(*) filter (where ${questions.difficulty} = 'HARD')::int`,
       })
       .from(questions)
       .where(
         and(
           or(isNull(questions.collegeId), eq(questions.collegeId, collegeId)),
-          eq(questions.isVerified, true),
+          or(
+            and(eq(questions.isVerified, true), eq(questions.verificationStatus, 'PUBLISHED')),
+            eq(questions.verificationStatus, 'AUTO_VALIDATED'),
+          ),
         ),
       )
       .groupBy(questions.aptitudeTopicId);
@@ -128,8 +156,25 @@ router.get('/syllabus', async (req: AuthRequest, res, next) => {
       .limit(12);
 
     const lessonCountMap = new Map(lessonCountsRaw.map((r) => [r.topicId, Number(r.count)]));
+    const illustrationCountMap = new Map(
+      illustrationCountsRaw.map((r) => [r.topicId, Number(r.count)]),
+    );
     const questionCountMap = new Map(
-      questionCountsRaw.filter((r) => r.topicId).map((r) => [r.topicId!, Number(r.count)]),
+      questionCountsRaw
+        .filter((r) => r.topicId)
+        .map((r) => [
+          r.topicId!,
+          {
+            count: Number(r.count),
+            publishedCount: Number(r.publishedCount),
+            autoValidatedCount: Number(r.autoValidatedCount),
+            visualCount: Number(r.visualCount),
+            numericCount: Number(r.numericCount),
+            easy: Number(r.easyCount),
+            medium: Number(r.mediumCount),
+            hard: Number(r.hardCount),
+          },
+        ]),
     );
     const progressMap = new Map(progressRows.map((p) => [p.topicId, p]));
     const bookmarkedTopicIds = new Set(bookmarkRows.filter((b) => b.topicId).map((b) => b.topicId!));
@@ -139,22 +184,115 @@ router.get('/syllabus', async (req: AuthRequest, res, next) => {
 
     const enrichedTopics = topics.map((t) => {
       const p = progressMap.get(t.id);
+      const qc = questionCountMap.get(t.id);
+      const chInfo = getHomeChapterInfo(t.slug);
       return {
         ...t,
+        unitName: t.unitName ?? chInfo?.unitTitle ?? null,
+        chapterNumber: t.chapterNumber ?? chInfo?.chapterNumber ?? t.displayOrder,
         lessonCount: lessonCountMap.get(t.id) ?? 1,
-        questionCount: questionCountMap.get(t.id) ?? 0,
+        illustrationCount: illustrationCountMap.get(t.id) ?? 0,
+        questionCount: qc?.count ?? 0,
+        numericQuestionCount: qc?.numericCount ?? 0,
+        verifiedQuestionCount: qc?.publishedCount ?? 0,
+        publishedCount: qc?.publishedCount ?? 0,
+        autoValidatedCount: qc?.autoValidatedCount ?? 0,
+        visualQuestionCount: qc?.visualCount ?? 0,
+        difficultyBreakdown: {
+          easy: qc?.easy ?? 0,
+          medium: qc?.medium ?? 0,
+          hard: qc?.hard ?? 0,
+        },
+        exerciseCounts: {
+          A: qc?.easy ?? 0,
+          B: qc?.medium ?? 0,
+          C: qc?.hard ?? 0,
+          D: Math.min(12, qc?.count ?? 0),
+        },
         completionPercent: p?.completionPercent ?? 0,
         masteryStatus: p?.masteryStatus ?? 'NOT_STARTED',
         lessonCompleted: p?.lessonCompleted ?? false,
         questionsAttempted: p?.questionsAttempted ?? 0,
         questionsCorrect: p?.questionsCorrect ?? 0,
+        lastSection: p?.lastSection ?? 'intro',
+        lastReadingUpdatedAt: p?.lastReadingUpdatedAt ?? null,
         bookmarked: bookmarkedTopicIds.has(t.id),
         unresolvedWrongCount: wrongCountMap.get(t.id) ?? 0,
       };
     });
 
+    const books = TEXTBOOK_BOOKS.map((bookDef) => {
+      const nativeEntries = getOrderedBookChapters(bookDef.code, enrichedTopics, {
+        includeCrossReferences: false,
+      });
+      const allEntries = getOrderedBookChapters(bookDef.code, enrichedTopics, {
+        includeCrossReferences: true,
+      });
+      const completedChapters = nativeEntries.filter(
+        (e) => e.topic.masteryStatus === 'MASTERED' || e.topic.lessonCompleted,
+      ).length;
+      const inProgressChapters = nativeEntries.filter(
+        (e) => e.topic.masteryStatus === 'IN_PROGRESS' && !e.topic.lessonCompleted,
+      ).length;
+      const totalProgressPercent =
+        nativeEntries.length > 0
+          ? Math.round(
+              nativeEntries.reduce((sum, e) => sum + e.topic.completionPercent, 0) /
+                nativeEntries.length,
+            )
+          : 0;
+      // Current chapter: most recently read non-mastered topic, else first incomplete, else first chapter
+      const recentlyRead = nativeEntries
+        .filter((e) => e.topic.lastReadingUpdatedAt)
+        .sort(
+          (a, b) =>
+            new Date(b.topic.lastReadingUpdatedAt!).getTime() -
+            new Date(a.topic.lastReadingUpdatedAt!).getTime(),
+        )[0];
+      const firstIncomplete = nativeEntries.find(
+        (e) => e.topic.masteryStatus !== 'MASTERED',
+      );
+      const currentEntry = recentlyRead ?? firstIncomplete ?? nativeEntries[0] ?? null;
+
+      return {
+        code: bookDef.code,
+        bookNumber: bookDef.bookNumber,
+        volumeLabel: bookDef.volumeLabel,
+        title: bookDef.title,
+        subtitle: bookDef.subtitle,
+        description: bookDef.description,
+        editionLabel: bookDef.editionLabel,
+        chapterCount: nativeEntries.length,
+        crossRefCount: allEntries.length - nativeEntries.length,
+        completedChapters,
+        inProgressChapters,
+        totalProgressPercent,
+        totalIllustrations: nativeEntries.reduce((s, e) => s + e.topic.illustrationCount, 0),
+        totalQuestions: nativeEntries.reduce((s, e) => s + e.topic.questionCount, 0),
+        numericQuestionsTotal: nativeEntries.reduce(
+          (s, e) => s + e.topic.numericQuestionCount,
+          0,
+        ),
+        publishedQuestionsTotal: nativeEntries.reduce((s, e) => s + e.topic.publishedCount, 0),
+        autoValidatedQuestionsTotal: nativeEntries.reduce(
+          (s, e) => s + e.topic.autoValidatedCount,
+          0,
+        ),
+        currentChapter: currentEntry
+          ? {
+              topicId: currentEntry.topic.id,
+              chapterNumber: currentEntry.chapterNumber,
+              name: currentEntry.topic.name,
+              lastSection: currentEntry.topic.lastSection,
+              completionPercent: currentEntry.topic.completionPercent,
+            }
+          : null,
+      };
+    });
+
     res.json({
       subjects,
+      books,
       topics: enrichedTopics,
       mockTests,
       counts: {
@@ -163,6 +301,11 @@ router.get('/syllabus', async (req: AuthRequest, res, next) => {
         masteredTopics: enrichedTopics.filter((t) => t.masteryStatus === 'MASTERED').length,
         bookmarkedTopics: enrichedTopics.filter((t) => t.bookmarked).length,
         unresolvedWrongTotal: wrongRows.reduce((s, r) => s + Number(r.count), 0),
+        visualQuestionsTotal: enrichedTopics.reduce((s, t) => s + t.visualQuestionCount, 0),
+        numericQuestionsTotal: enrichedTopics.reduce((s, t) => s + t.numericQuestionCount, 0),
+        verifiedQuestionsTotal: enrichedTopics.reduce((s, t) => s + t.publishedCount, 0),
+        autoValidatedQuestionsTotal: enrichedTopics.reduce((s, t) => s + t.autoValidatedCount, 0),
+        totalPracticeQuestions: enrichedTopics.reduce((s, t) => s + t.questionCount, 0),
       },
     });
   } catch (error) {
@@ -236,24 +379,39 @@ router.get('/topics/:topicId', async (req: AuthRequest, res, next) => {
     const topicQuestions = await db
       .select({
         id: questions.id,
+        subtopicTag: questions.subtopicTag,
         difficulty: questions.difficulty,
         questionType: questions.questionType,
         prompt: questions.prompt,
         isAiGenerated: questions.isAiGenerated,
         isVerified: questions.isVerified,
+        visualType: questions.visualType,
+        visualData: questions.visualData,
+        imageUrl: questions.imageUrl,
+        imageAltText: questions.imageAltText,
+        visualVersion: questions.visualVersion,
+        sourceType: questions.sourceType,
+        verificationStatus: questions.verificationStatus,
+        exerciseGroup: questions.exerciseGroup,
+        unitLabel: questions.unitLabel,
+        // CRITICAL SECURITY: numericAnswer and numericTolerance are NEVER projected pre-submission!
       })
       .from(questions)
       .where(
         and(
           eq(questions.aptitudeTopicId, topic.id),
           or(isNull(questions.collegeId), eq(questions.collegeId, collegeId)),
-          or(eq(questions.isVerified, true), eq(questions.createdById, authUser.id)),
+          or(
+            and(eq(questions.isVerified, true), eq(questions.verificationStatus, 'PUBLISHED')),
+            eq(questions.verificationStatus, 'AUTO_VALIDATED'),
+            eq(questions.createdById, authUser.id),
+          ),
         ),
       )
       .orderBy(asc(questions.createdAt));
 
     const qIds = topicQuestions.map((q) => q.id);
-    // CRITICAL SECURITY: Never project `isCorrect` or `explanation` to the browser before submission!
+    // CRITICAL SECURITY: Never project `isCorrect`, `explanation`, `formulaUsed`, or `shortcutTip` before submission!
     const optionsRaw =
       qIds.length > 0
         ? await db
@@ -300,9 +458,50 @@ router.get('/topics/:topicId', async (req: AuthRequest, res, next) => {
       )
       .limit(1);
 
+    const questionBookmarks =
+      qIds.length > 0
+        ? await db
+            .select({ questionId: studentBookmarks.questionId })
+            .from(studentBookmarks)
+            .where(
+              and(
+                eq(studentBookmarks.studentId, authUser.id),
+                inArray(studentBookmarks.questionId, qIds),
+              ),
+            )
+        : [];
+    const bookmarkedQSet = new Set(questionBookmarks.map((b) => b.questionId).filter(Boolean));
+
+    const allTopicsForNav = await db
+      .select({
+        id: aptitudeTopics.id,
+        slug: aptitudeTopics.slug,
+        name: aptitudeTopics.name,
+        subjectId: aptitudeTopics.subjectId,
+      })
+      .from(aptitudeTopics);
+
+    const bookCode = (subject?.code ?? 'QUANTITATIVE_APTITUDE') as BookCode;
+    const navInfo = getPrevNextChapters(bookCode, topic.id, allTopicsForNav);
+    const homeCh = getHomeChapterInfo(topic.slug);
+    const totalChaptersInBook = getOrderedBookChapters(bookCode, allTopicsForNav, {
+      includeCrossReferences: false,
+    }).length;
+
     res.json({
       subject: subject ?? null,
       topic,
+      chapterMeta: {
+        bookCode,
+        bookNumber: homeCh?.bookNumber ?? 'BOOK 01',
+        bookTitle: homeCh?.bookTitle ?? subject?.name ?? 'Aptitude Textbook',
+        unitTitle: topic.unitName ?? homeCh?.unitTitle ?? 'Core Unit',
+        chapterNumber:
+          navInfo.currentChapter?.chapterNumber ?? topic.chapterNumber ?? homeCh?.chapterNumber ?? topic.displayOrder,
+        totalChaptersInBook,
+      },
+      prevChapter: navInfo.prevChapter,
+      nextChapter: navInfo.nextChapter,
       subtopics,
       lesson: lessons[0] ?? null,
       examples,
@@ -316,13 +515,85 @@ router.get('/topics/:topicId', async (req: AuthRequest, res, next) => {
         assessmentBestScore: 0,
         completionPercent: 0,
         masteryStatus: 'NOT_STARTED',
+        lastSection: 'intro',
+        lastReadingUpdatedAt: null,
       },
       bookmarked: Boolean(bookmark),
       questions: topicQuestions.map((q) => ({
         ...q,
+        bookmarked: bookmarkedQSet.has(q.id),
         options: optionsByQuestion.get(q.id) ?? [],
       })),
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const ReadingPositionSchema = z.object({
+  lastSection: z.enum(ALLOWED_TEXTBOOK_SECTIONS as [string, ...string[]]),
+});
+
+/**
+ * PATCH /api/v1/aptitude/topics/:topicId/reading-position
+ * Remembers the student's current section inside a chapter without marking it completed.
+ */
+router.patch('/topics/:topicId/reading-position', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const collegeId = assertTenantAccess(authUser);
+    const topicId = String(req.params['topicId']);
+    const { lastSection } = ReadingPositionSchema.parse(req.body);
+
+    const [topic] = await db
+      .select({ id: aptitudeTopics.id })
+      .from(aptitudeTopics)
+      .where(eq(aptitudeTopics.id, topicId))
+      .limit(1);
+
+    if (!topic) {
+      throw new ApiError(404, 'TOPIC_NOT_FOUND', 'Aptitude topic not found.');
+    }
+
+    const [existing] = await db
+      .select()
+      .from(studentTopicProgress)
+      .where(
+        and(
+          eq(studentTopicProgress.studentId, authUser.id),
+          eq(studentTopicProgress.topicId, topicId),
+        ),
+      )
+      .limit(1);
+
+    const [saved] = existing
+      ? await db
+          .update(studentTopicProgress)
+          .set({
+            lastSection,
+            lastReadingUpdatedAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .where(eq(studentTopicProgress.id, existing.id))
+          .returning({
+            lastSection: studentTopicProgress.lastSection,
+            lastReadingUpdatedAt: studentTopicProgress.lastReadingUpdatedAt,
+          })
+      : await db
+          .insert(studentTopicProgress)
+          .values({
+            collegeId,
+            studentId: authUser.id,
+            topicId,
+            lastSection,
+            lastReadingUpdatedAt: new Date(),
+          })
+          .returning({
+            lastSection: studentTopicProgress.lastSection,
+            lastReadingUpdatedAt: studentTopicProgress.lastReadingUpdatedAt,
+          });
+
+    res.json({ readingPosition: saved });
   } catch (error) {
     next(error);
   }
@@ -404,43 +675,96 @@ router.post('/topics/:topicId/lesson-complete', async (req: AuthRequest, res, ne
   }
 });
 
-const SubmitAnswerSchema = z.object({
-  selectedOptionId: z.string().uuid(),
-});
+const SubmitAnswerSchema = z
+  .object({
+    selectedOptionId: z.string().uuid().optional(),
+    numericAnswer: z.union([z.number(), z.string().trim().min(1)]).optional(),
+  })
+  .refine((v) => Boolean(v.selectedOptionId) || v.numericAnswer !== undefined, {
+    message: 'Provide either selectedOptionId or numericAnswer.',
+  });
 
 /**
  * POST /api/v1/aptitude/questions/:questionId/submit
- * Server-side grading, explanation reveal, wrong-answer tracking, and mission progression.
+ * Server-side grading for MCQ_SINGLE and NUMERIC answers, explanation reveal, wrong-answer tracking, and mission progression.
  */
 router.post('/questions/:questionId/submit', async (req: AuthRequest, res, next) => {
   try {
     const authUser = req.authUser!;
     const collegeId = assertTenantAccess(authUser);
     const questionId = String(req.params['questionId']);
-    const { selectedOptionId } = SubmitAnswerSchema.parse(req.body);
+    const body = SubmitAnswerSchema.parse(req.body);
 
     const [question] = await db
       .select()
       .from(questions)
-      .where(eq(questions.id, questionId))
+      .where(
+        and(
+          eq(questions.id, questionId),
+          or(isNull(questions.collegeId), eq(questions.collegeId, collegeId)),
+        ),
+      )
       .limit(1);
 
     if (!question) {
       throw new ApiError(404, 'QUESTION_NOT_FOUND', 'Question not found.');
     }
 
-    const options = await db
-      .select()
-      .from(questionOptions)
-      .where(eq(questionOptions.questionId, question.id));
+    let isCorrect = false;
+    let selectedOptionId: string | null = null;
+    let selectedLabel: string | null = null;
+    let selectedOptionText: string | null = null;
+    let correctOptionId: string | null = null;
+    let correctLabel: string | null = null;
+    let correctOptionText: string | null = null;
+    let submittedNumeric: number | null = null;
+    let correctNumeric: number | null = null;
+    let numericResponseStr: string | null = null;
 
-    const chosen = options.find((o) => o.id === selectedOptionId);
-    if (!chosen) {
-      throw new ApiError(400, 'INVALID_OPTION', 'Selected option does not belong to this question.');
+    if (question.questionType === 'NUMERIC') {
+      if (body.numericAnswer === undefined) {
+        throw new ApiError(400, 'NUMERIC_REQUIRED', 'Enter a numeric answer for this question.');
+      }
+      const parsed = Number(String(body.numericAnswer).replace(/,/g, '').trim());
+      if (!Number.isFinite(parsed)) {
+        throw new ApiError(400, 'INVALID_NUMERIC', 'Please enter a valid number.');
+      }
+      const expected = Number(question.numericAnswer ?? NaN);
+      const tolerance = Number(question.numericTolerance ?? 0.01);
+      if (!Number.isFinite(expected)) {
+        throw new ApiError(500, 'MISSING_ANSWER_KEY', 'Numeric answer key is not configured.');
+      }
+      submittedNumeric = parsed;
+      correctNumeric = expected;
+      numericResponseStr = String(parsed);
+      isCorrect = Math.abs(parsed - expected) <= (Number.isFinite(tolerance) ? tolerance : 0.01);
+    } else {
+      if (!body.selectedOptionId) {
+        throw new ApiError(400, 'OPTION_REQUIRED', 'Select an answer option.');
+      }
+      const options = await db
+        .select()
+        .from(questionOptions)
+        .where(eq(questionOptions.questionId, question.id));
+
+      const chosen = options.find((o) => o.id === body.selectedOptionId);
+      if (!chosen) {
+        throw new ApiError(
+          400,
+          'INVALID_OPTION',
+          'Selected option does not belong to this question.',
+        );
+      }
+
+      const correctOption = options.find((o) => o.isCorrect);
+      isCorrect = Boolean(chosen.isCorrect);
+      selectedOptionId = chosen.id;
+      selectedLabel = chosen.label;
+      selectedOptionText = chosen.optionText;
+      correctOptionId = correctOption?.id ?? null;
+      correctLabel = correctOption?.label ?? null;
+      correctOptionText = correctOption?.optionText ?? null;
     }
-
-    const correctOption = options.find((o) => o.isCorrect);
-    const isCorrect = Boolean(chosen.isCorrect);
 
     let updatedProgress = null;
     if (question.aptitudeTopicId) {
@@ -513,7 +837,8 @@ router.post('/questions/:questionId/submit', async (req: AuthRequest, res, next)
           studentId: authUser.id,
           questionId: question.id,
           topicId: question.aptitudeTopicId,
-          selectedOptionId: chosen.id,
+          selectedOptionId,
+          numericResponse: numericResponseStr,
           wrongAttemptsCount: 1,
           reattemptedCount: 0,
           resolved: false,
@@ -522,7 +847,8 @@ router.post('/questions/:questionId/submit', async (req: AuthRequest, res, next)
         await db
           .update(studentWrongAnswers)
           .set({
-            selectedOptionId: chosen.id,
+            selectedOptionId,
+            numericResponse: numericResponseStr,
             wrongAttemptsCount: existingWrong.wrongAttemptsCount + 1,
             reattemptedCount: existingWrong.reattemptedCount + 1,
             resolved: false,
@@ -563,10 +889,20 @@ router.post('/questions/:questionId/submit', async (req: AuthRequest, res, next)
     }
 
     res.json({
+      questionType: question.questionType,
       isCorrect,
-      correctOptionId: correctOption?.id ?? null,
-      correctLabel: correctOption?.label ?? null,
+      selectedOptionId,
+      selectedLabel,
+      selectedOptionText,
+      correctOptionId,
+      correctLabel,
+      correctOptionText,
+      submittedNumeric,
+      correctNumeric,
+      unitLabel: question.unitLabel ?? null,
       explanation: question.explanation,
+      formulaUsed: question.formulaUsed ?? null,
+      shortcutTip: question.shortcutTip ?? null,
       resolvedPreviousWrong,
       progress: updatedProgress,
       missionReward: {
@@ -582,6 +918,74 @@ router.post('/questions/:questionId/submit', async (req: AuthRequest, res, next)
   }
 });
 
+/**
+ * POST /api/v1/aptitude/questions/:questionId/reveal-solution
+ * Explicit Answer & Solution Book reveal action. Returns verified solution WITHOUT awarding XP or marking solved.
+ */
+router.post('/questions/:questionId/reveal-solution', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const collegeId = assertTenantAccess(authUser);
+    const questionId = String(req.params['questionId']);
+
+    const [question] = await db
+      .select()
+      .from(questions)
+      .where(
+        and(
+          eq(questions.id, questionId),
+          or(isNull(questions.collegeId), eq(questions.collegeId, collegeId)),
+          or(
+            and(eq(questions.isVerified, true), eq(questions.verificationStatus, 'PUBLISHED')),
+            eq(questions.verificationStatus, 'AUTO_VALIDATED'),
+            eq(questions.createdById, authUser.id),
+          ),
+        ),
+      )
+      .limit(1);
+
+    if (!question) {
+      throw new ApiError(404, 'QUESTION_NOT_FOUND', 'Question not found.');
+    }
+
+    let correctOptionId: string | null = null;
+    let correctLabel: string | null = null;
+    let correctOptionText: string | null = null;
+    let correctNumeric: number | null = null;
+
+    if (question.questionType === 'NUMERIC') {
+      const parsed = Number(question.numericAnswer ?? NaN);
+      correctNumeric = Number.isFinite(parsed) ? parsed : null;
+    } else {
+      const [correctOpt] = await db
+        .select()
+        .from(questionOptions)
+        .where(and(eq(questionOptions.questionId, question.id), eq(questionOptions.isCorrect, true)))
+        .limit(1);
+      correctOptionId = correctOpt?.id ?? null;
+      correctLabel = correctOpt?.label ?? null;
+      correctOptionText = correctOpt?.optionText ?? null;
+    }
+
+    res.json({
+      questionId: question.id,
+      questionType: question.questionType,
+      correctOptionId,
+      correctLabel,
+      correctOptionText,
+      correctNumeric,
+      unitLabel: question.unitLabel ?? null,
+      explanation: question.explanation,
+      formulaUsed: question.formulaUsed ?? null,
+      shortcutTip: question.shortcutTip ?? null,
+      revealedWithoutAttempt: true,
+      xpAwardedNow: 0,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 const TopicAssessmentSchema = z.object({
   mode: z.enum(['TIMED_PRACTICE', 'TOPIC_ASSESSMENT']),
   elapsedSeconds: z.coerce.number().int().min(1).max(7200).default(60),
@@ -589,7 +993,8 @@ const TopicAssessmentSchema = z.object({
     .array(
       z.object({
         questionId: z.string().uuid(),
-        selectedOptionId: z.string().uuid(),
+        selectedOptionId: z.string().uuid().optional(),
+        numericAnswer: z.union([z.number(), z.string()]).optional(),
       }),
     )
     .min(1),
@@ -597,7 +1002,7 @@ const TopicAssessmentSchema = z.object({
 
 /**
  * POST /api/v1/aptitude/topics/:topicId/assessment
- * Grades timed practice & topic assessments deterministically and advances SPEED/MOCK_TEST/WEEKLY_CHALLENGE missions.
+ * Grades timed practice & topic assessments deterministically (MCQ & NUMERIC) and advances SPEED/MOCK_TEST/WEEKLY_CHALLENGE missions.
  */
 router.post('/topics/:topicId/assessment', async (req: AuthRequest, res, next) => {
   try {
@@ -642,14 +1047,80 @@ router.post('/topics/:topicId/assessment', async (req: AuthRequest, res, next) =
     let correctCount = 0;
     const itemResults: Array<{
       questionId: string;
+      questionType: string;
       isCorrect: boolean;
+      subtopicTag: string | null;
+      selectedLabel: string | null;
+      selectedOptionText: string | null;
       correctOptionId: string | null;
+      correctLabel: string | null;
+      correctOptionText: string | null;
+      submittedNumeric: number | null;
+      correctNumeric: number | null;
+      unitLabel: string | null;
       explanation: string;
+      formulaUsed: string | null;
+      shortcutTip: string | null;
     }> = [];
 
     for (const ans of body.answers) {
       const q = questionMap.get(ans.questionId);
       if (!q) continue;
+
+      if (q.questionType === 'NUMERIC') {
+        const parsed =
+          ans.numericAnswer !== undefined
+            ? Number(String(ans.numericAnswer).replace(/,/g, '').trim())
+            : NaN;
+        const expected = Number(q.numericAnswer ?? NaN);
+        const tolerance = Number(q.numericTolerance ?? 0.01);
+        const isCorrect =
+          Number.isFinite(parsed) &&
+          Number.isFinite(expected) &&
+          Math.abs(parsed - expected) <= (Number.isFinite(tolerance) ? tolerance : 0.01);
+        if (isCorrect) correctCount += 1;
+        if (!isCorrect) {
+          await db
+            .insert(studentWrongAnswers)
+            .values({
+              collegeId,
+              studentId: authUser.id,
+              questionId: q.id,
+              topicId,
+              numericResponse: Number.isFinite(parsed) ? String(parsed) : '',
+              wrongAttemptsCount: 1,
+              resolved: false,
+            })
+            .onConflictDoUpdate({
+              target: [studentWrongAnswers.studentId, studentWrongAnswers.questionId],
+              set: {
+                numericResponse: Number.isFinite(parsed) ? String(parsed) : '',
+                wrongAttemptsCount: sql`${studentWrongAnswers.wrongAttemptsCount} + 1`,
+                resolved: false,
+                lastAttemptedAt: new Date(),
+              },
+            });
+        }
+        itemResults.push({
+          questionId: q.id,
+          questionType: q.questionType,
+          isCorrect,
+          subtopicTag: q.subtopicTag ?? null,
+          selectedLabel: null,
+          selectedOptionText: null,
+          correctOptionId: null,
+          correctLabel: null,
+          correctOptionText: null,
+          submittedNumeric: Number.isFinite(parsed) ? parsed : null,
+          correctNumeric: Number.isFinite(expected) ? expected : null,
+          unitLabel: q.unitLabel ?? null,
+          explanation: q.explanation,
+          formulaUsed: q.formulaUsed ?? null,
+          shortcutTip: q.shortcutTip ?? null,
+        });
+        continue;
+      }
+
       const opts = optionsByQuestion.get(q.id) ?? [];
       const chosen = opts.find((o) => o.id === ans.selectedOptionId);
       const correctOpt = opts.find((o) => o.isCorrect);
@@ -681,9 +1152,20 @@ router.post('/topics/:topicId/assessment', async (req: AuthRequest, res, next) =
 
       itemResults.push({
         questionId: q.id,
+        questionType: q.questionType,
         isCorrect,
+        subtopicTag: q.subtopicTag ?? null,
+        selectedLabel: chosen?.label ?? null,
+        selectedOptionText: chosen?.optionText ?? null,
         correctOptionId: correctOpt?.id ?? null,
+        correctLabel: correctOpt?.label ?? null,
+        correctOptionText: correctOpt?.optionText ?? null,
+        submittedNumeric: null,
+        correctNumeric: null,
+        unitLabel: null,
         explanation: q.explanation,
+        formulaUsed: q.formulaUsed ?? null,
+        shortcutTip: q.shortcutTip ?? null,
       });
     }
 
@@ -846,12 +1328,24 @@ router.get('/wrong-answers', async (req: AuthRequest, res, next) => {
         aiExplanation: studentWrongAnswers.aiExplanation,
         lastAttemptedAt: studentWrongAnswers.lastAttemptedAt,
         prompt: questions.prompt,
+        questionType: questions.questionType,
+        unitLabel: questions.unitLabel,
+        numericResponse: studentWrongAnswers.numericResponse,
+        subtopicTag: questions.subtopicTag,
         difficulty: questions.difficulty,
         explanation: questions.explanation,
+        formulaUsed: questions.formulaUsed,
+        shortcutTip: questions.shortcutTip,
+        subjectCode: aptitudeSubjects.code,
+        visualType: questions.visualType,
+        visualData: questions.visualData,
+        imageUrl: questions.imageUrl,
+        imageAltText: questions.imageAltText,
       })
       .from(studentWrongAnswers)
       .innerJoin(questions, eq(studentWrongAnswers.questionId, questions.id))
       .leftJoin(aptitudeTopics, eq(studentWrongAnswers.topicId, aptitudeTopics.id))
+      .leftJoin(aptitudeSubjects, eq(aptitudeTopics.subjectId, aptitudeSubjects.id))
       .where(eq(studentWrongAnswers.studentId, authUser.id))
       .orderBy(asc(studentWrongAnswers.resolved), desc(studentWrongAnswers.lastAttemptedAt))
       .limit(50);
@@ -881,11 +1375,69 @@ router.get('/wrong-answers', async (req: AuthRequest, res, next) => {
     res.json({
       items: rows.map((r) => ({
         ...r,
-        // Only reveal explanation once resolved; keep unresolved items clean for reattempt!
+        // Only reveal explanation, formula, and shortcut once resolved; keep unresolved items clean for reattempt!
         explanation: r.resolved ? r.explanation : null,
+        formulaUsed: r.resolved ? r.formulaUsed : null,
+        shortcutTip: r.resolved ? r.shortcutTip : null,
         options: optionsByQ.get(r.questionId) ?? [],
       })),
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const ReportQuestionSchema = z.object({
+  reason: z.enum([
+    'INCORRECT_ANSWER',
+    'DIAGRAM_MISMATCH',
+    'BROKEN_IMAGE',
+    'AMBIGUOUS_WORDING',
+    'DUPLICATE_QUESTION',
+    'OTHER',
+  ]),
+  details: z.string().trim().max(600).optional(),
+});
+
+/**
+ * POST /api/v1/aptitude/questions/:questionId/report
+ * Tenant-scoped student issue report for trainer review queue.
+ */
+router.post('/questions/:questionId/report', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const collegeId = assertTenantAccess(authUser);
+    const questionId = String(req.params['questionId']);
+    const body = ReportQuestionSchema.parse(req.body);
+
+    const [q] = await db
+      .select({ id: questions.id, collegeId: questions.collegeId })
+      .from(questions)
+      .where(
+        and(
+          eq(questions.id, questionId),
+          or(isNull(questions.collegeId), eq(questions.collegeId, collegeId)),
+        ),
+      )
+      .limit(1);
+
+    if (!q) {
+      throw new ApiError(404, 'QUESTION_NOT_FOUND', 'Question not found in your college scope.');
+    }
+
+    const [report] = await db
+      .insert(questionReports)
+      .values({
+        collegeId,
+        questionId: q.id,
+        reportedById: authUser.id,
+        reason: body.reason,
+        details: body.details ?? null,
+        status: 'OPEN',
+      })
+      .returning();
+
+    res.status(201).json({ report });
   } catch (error) {
     next(error);
   }

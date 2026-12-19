@@ -12,6 +12,11 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import type {
+  QuestionVerificationStatus,
+  QuestionVisualType,
+  VisualDiagramSpec,
+} from '../lib/visualDiagrams/types.ts';
 
 // ============================================================================
 // ENUMS
@@ -114,6 +119,27 @@ export const masteryStatusEnum = pgEnum('mastery_status', [
   'NOT_STARTED',
   'IN_PROGRESS',
   'MASTERED',
+]);
+
+export const questionVisualTypeEnum = pgEnum('question_visual_type', [
+  'NONE',
+  'SVG_GENERATOR',
+  'IMAGE_ASSET',
+]);
+
+export const questionVerificationStatusEnum = pgEnum('question_verification_status', [
+  'DRAFT',
+  'AUTO_VALIDATED',
+  'TRAINER_REVIEWED',
+  'PUBLISHED',
+  'REJECTED',
+]);
+
+export const questionReportStatusEnum = pgEnum('question_report_status', [
+  'OPEN',
+  'REVIEWED',
+  'RESOLVED',
+  'DISMISSED',
 ]);
 
 // ============================================================================
@@ -322,17 +348,37 @@ export const questions = pgTable(
     questionType: questionTypeEnum('question_type').notNull().default('MCQ_SINGLE'),
     prompt: text('prompt').notNull(),
     explanation: text('explanation').notNull(),
+    formulaUsed: text('formula_used'),
+    shortcutTip: text('shortcut_tip'),
     source: text('source').notNull().default('CURRICULUM_BANK'),
     provenance: text('provenance').notNull().default('CampusIQ Aptitude Curriculum v2'),
     curriculumVersion: integer('curriculum_version').notNull().default(2),
     isAiGenerated: boolean('is_ai_generated').notNull().default(false),
     isVerified: boolean('is_verified').notNull().default(true),
+    visualType: questionVisualTypeEnum('visual_type')
+      .$type<QuestionVisualType>()
+      .notNull()
+      .default('NONE'),
+    visualData: jsonb('visual_data').$type<VisualDiagramSpec | null>(),
+    imageUrl: text('image_url'),
+    imageAltText: text('image_alt_text'),
+    visualVersion: integer('visual_version').notNull().default(1),
+    sourceType: text('source_type').notNull().default('CURRICULUM_BANK'),
+    verificationStatus: questionVerificationStatusEnum('verification_status')
+      .$type<QuestionVerificationStatus>()
+      .notNull()
+      .default('PUBLISHED'),
+    exerciseGroup: text('exercise_group'), // 'A' | 'B' | 'C' | 'D'
+    numericAnswer: numeric('numeric_answer'),
+    numericTolerance: numeric('numeric_tolerance'),
+    unitLabel: text('unit_label'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
     index('idx_questions_college_category').on(t.collegeId, t.categoryId),
     index('idx_questions_topic_diff').on(t.topic, t.difficulty),
     index('idx_questions_aptitude_topic').on(t.aptitudeTopicId, t.difficulty),
+    index('idx_questions_visual_status').on(t.visualType, t.verificationStatus),
   ],
 );
 
@@ -348,6 +394,35 @@ export const questionOptions = pgTable(
     isCorrect: boolean('is_correct').notNull().default(false),
   },
   (t) => [index('idx_question_options_question').on(t.questionId)],
+);
+
+export const questionReports = pgTable(
+  'question_reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    collegeId: uuid('college_id')
+      .notNull()
+      .references(() => colleges.id, { onDelete: 'cascade' }),
+    questionId: uuid('question_id')
+      .notNull()
+      .references(() => questions.id, { onDelete: 'cascade' }),
+    reportedById: uuid('reported_by_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    details: text('details'),
+    status: questionReportStatusEnum('status').notNull().default('OPEN'),
+    resolvedById: uuid('resolved_by_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    resolutionNote: text('resolution_note'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_question_reports_college_status').on(t.collegeId, t.status),
+    index('idx_question_reports_question').on(t.questionId),
+  ],
 );
 
 export const codingProblems = pgTable(
@@ -819,6 +894,10 @@ export const aptitudeTopics = pgTable(
     difficulty: difficultyEnum('difficulty').notNull().default('MEDIUM'),
     estimatedMinutes: integer('estimated_minutes').notNull().default(30),
     displayOrder: integer('display_order').notNull().default(0),
+    unitName: text('unit_name'),
+    chapterNumber: integer('chapter_number'),
+    learningObjectives: jsonb('learning_objectives').$type<string[]>().notNull().default([]),
+    whyImportant: text('why_important'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
@@ -855,6 +934,19 @@ export const aptitudeLessons = pgTable(
     prerequisites: jsonb('prerequisites').$type<string[]>().notNull().default([]),
     conceptExplanation: text('concept_explanation').notNull(),
     shortcutsAndTechniques: jsonb('shortcuts_and_techniques').$type<string[]>().notNull().default([]),
+    shortcutCards: jsonb('shortcut_cards')
+      .$type<
+        Array<{
+          name: string;
+          trick: string;
+          whenToUse: string;
+          workedExample: string;
+          timeSaving: string;
+          commonMistake: string;
+        }>
+      >()
+      .notNull()
+      .default([]),
     commonMistakes: jsonb('common_mistakes').$type<string[]>().notNull().default([]),
     revisionRecommendations: text('revision_recommendations').notNull(),
     curriculumVersion: integer('curriculum_version').notNull().default(2),
@@ -875,6 +967,11 @@ export const lessonExamples = pgTable(
     title: text('title').notNull(),
     problemStatement: text('problem_statement').notNull(),
     solutionSteps: jsonb('solution_steps').$type<string[]>().notNull().default([]),
+    givenInfo: text('given_info'),
+    requiredResult: text('required_result'),
+    formulaUsed: text('formula_used'),
+    methodExplanation: text('method_explanation'),
+    shortcutUsed: text('shortcut_used'),
     finalAnswer: text('final_answer').notNull(),
     difficulty: difficultyEnum('difficulty').notNull().default('EASY'),
     orderIndex: integer('order_index').notNull().default(1),
@@ -893,6 +990,7 @@ export const aptitudeFormulas = pgTable(
     title: text('title').notNull(),
     expression: text('expression').notNull(),
     usageNotes: text('usage_notes').notNull(),
+    workedExample: text('worked_example'),
     orderIndex: integer('order_index').notNull().default(1),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -1056,6 +1154,8 @@ export const studentTopicProgress = pgTable(
     completionPercent: integer('completion_percent').notNull().default(0),
     masteryStatus: masteryStatusEnum('mastery_status').notNull().default('NOT_STARTED'),
     nextRevisionAt: timestamp('next_revision_at', { withTimezone: true }),
+    lastSection: text('last_section').notNull().default('intro'),
+    lastReadingUpdatedAt: timestamp('last_reading_updated_at', { withTimezone: true }),
     lastPracticedAt: timestamp('last_practiced_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
@@ -1132,6 +1232,7 @@ export const studentWrongAnswers = pgTable(
     selectedOptionId: uuid('selected_option_id').references(() => questionOptions.id, {
       onDelete: 'set null',
     }),
+    numericResponse: text('numeric_response'),
     wrongAttemptsCount: integer('wrong_attempts_count').notNull().default(1),
     reattemptedCount: integer('reattempted_count').notNull().default(0),
     resolved: boolean('resolved').notNull().default(false),

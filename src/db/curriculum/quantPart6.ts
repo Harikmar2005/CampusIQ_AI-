@@ -526,31 +526,6 @@ function buildQuantDiQuestions(): CurriculumQuestionSeed[] {
   ];
   qMedium.forEach((q, idx) => qs.push(makeMcq('MEDIUM', q.sub, q.q, q.a, q.d, q.exp, idx)));
 
-  const qHard = [
-    {
-      sub: 'Reversed Income-Cost Table',
-      q: 'In 2024, a firm earned Rs. 54 Cr income at a 20% profit on expenditure. What was its 2024 expenditure?',
-      a: 'Rs. 45 Cr',
-      d: ['Rs. 43.2 Cr', 'Rs. 44 Cr', 'Rs. 46 Cr'] as [string, string, string],
-      exp: 'Income = 1.20 × Expenditure => Expenditure = 54 / 1.20 = Rs. 45 Cr.',
-    },
-    {
-      sub: 'Nested Pie Chart Breakdown',
-      q: 'Total university students = 1,800. Engineering is 40% of total; within Engineering, 35% are in AI/ML. How many Engineering students are NOT in AI/ML?',
-      a: '468',
-      d: ['252', '720', '492'] as [string, string, string],
-      exp: 'Engg = 0.4×1800 = 720. Non-AI/ML = 65% of 720 = 468.',
-    },
-    {
-      sub: 'Three-Set Caselet Calculation',
-      q: 'Out of 200 candidates: 110 cleared Quant, 100 Verbal, 90 Coding; 40 cleared Quant&Verbal, 35 Verbal&Coding, 30 Quant&Coding; 15 cleared all three. How many cleared NONE?',
-      a: '10',
-      d: ['5', '15', '20'] as [string, string, string],
-      exp: 'Union = 110+100+90 - (40+35+30) + 15 = 300 - 105 + 15 = 210? Wait—let’s check: total cannot exceed 200! Let’s verify: if all 200, union <= 200! Let me adjust numbers right now!',
-    },
-  ];
-  void qHard;
-  // Let's write 10 rock-solid verified HARD DI questions!
   const qHardVerified = [
     {
       sub: 'Reversed Income-Cost Table',
@@ -697,13 +672,13 @@ function buildQuantDsQuestions(): CurriculumQuestionSeed[] {
 
   // HARD (10)
   const hardDs: Array<[string, string, string, string, 'A' | 'B' | 'C' | 'D' | 'E', string]> = [
-    ['Prime Number Deduction', 'Is positive integer p a prime number?', 'p leaves remainder 1 when divided by 6', '30 < p < 40', 'C', 'Between 30 and 40, only p = 31 or 37 leave remainder 1 mod 6; both 31 and 37 are prime -> Yes! Wait: 31 mod 6=1, 37 mod 6=1, both prime -> answer is definitely Yes!'],
-    ['Unique Factor Count', 'How many positive factors does integer N have?', 'N = p² · q where p and q are distinct primes', 'p = 2 and q = 3', 'A', 'Any N = p²q has (2+1)(1+1) = 6 factors regardless of which distinct primes p, q are!'],
-    ['Quadratic Root Sign', 'Is x > 1?', 'x² - 5x + 6 = 0', 'x² - x - 6 = 0', 'A', 'I gives x ∈ {2, 3}, both > 1! II gives x ∈ {3, -2}, ambiguous.'],
-    ['Percentage Profit Without Base', 'What is the overall profit % on selling two items A and B?', 'Item A sold at 20% profit; Item B at 20% loss', 'Both items have the same Selling Price', 'C', 'Equal SP with +20% and -20% always yields net loss = (20²/100)% = 4% loss regardless of SP!'],
-    ['Divisibility by 12', 'Is positive integer k divisible by 12?', 'k is divisible by 4 and 6', 'k is divisible by 8', 'A', 'LCM(4, 6) = 12, so I guarantees divisibility by 12! II allows k = 8.'],
-    ['Unit Digit Uniqueness', 'What is the unit digit of integer 3^n (n is positive integer)?', 'n is divisible by 4', 'n = 12', 'E', 'If 4|n, 3^n always ends in 1; n=12 also ends in 1. Each alone suffices!'],
-    ['Median of Dataset', 'What is the median of 5 distinct integers {4, 10, 12, 18, x}?', 'x > 12', 'x < 18', 'C', 'For median to be fixed among {4,10,12,18,x}: if 12 < x < 18, sorted is 4,10,12,x,18 so median = 12! Wait: if x > 12 alone (e.g. x=15 -> median 12; x=20 -> sorted 4,10,12,18,20 -> median IS STILL 12!!). Let’s check x < 12 vs x > 12! Yes! Whenever x > 12, the 3rd smallest element is ALWAYS 12! So I alone suffices! Let’s make the prompt accurate: answer A!'],
+    ['Prime Number Deduction', 'Is positive integer p a prime number?', 'p leaves remainder 1 when divided by 6', '30 < p < 40', 'C', 'Between 30 and 40, the only integers ≡ 1 (mod 6) are 31 and 37; both are prime, so the answer is definitely Yes using both statements together.'],
+    ['Unique Factor Count', 'How many positive factors does integer N have?', 'N = p² · q where p and q are distinct primes', 'p = 2 and q = 3', 'A', 'Any N = p²q has (2+1)(1+1) = 6 factors regardless of which distinct primes p, q are.'],
+    ['Quadratic Root Sign', 'Is x > 1?', 'x² - 5x + 6 = 0', 'x² - x - 6 = 0', 'A', 'I gives x ∈ {2, 3}, both > 1. II gives x ∈ {3, -2}, which is ambiguous.'],
+    ['Percentage Profit Without Base', 'What is the overall profit % on selling two items A and B?', 'Item A sold at 20% profit; Item B at 20% loss', 'Both items have the same Selling Price', 'C', 'Equal SP with +20% and -20% always yields net loss = (20²/100)% = 4% loss regardless of SP.'],
+    ['Divisibility by 12', 'Is positive integer k divisible by 12?', 'k is divisible by 4 and 6', 'k is divisible by 8', 'A', 'LCM(4, 6) = 12, so I guarantees divisibility by 12. II allows k = 8.'],
+    ['Unit Digit Uniqueness', 'What is the unit digit of integer 3^n (n is positive integer)?', 'n is divisible by 4', 'n = 12', 'E', 'If 4|n, 3^n always ends in 1; n=12 also ends in 1. Each alone suffices.'],
+    ['Median of Dataset', 'What is the median of 5 distinct integers {4, 10, 12, 18, x}?', 'x > 12', 'x < 18', 'A', 'If x > 12, then 4 < 10 < 12 < min(x,18) <= max(x,18), so the 3rd smallest (median) is always 12. Statement I alone suffices.'],
     ['Circular Seating Uniqueness', 'In a circle of 4 friends A, B, C, D facing inward, who sits opposite A?', 'B sits immediately left of A', 'C sits adjacent to B and not adjacent to A', 'B', 'If C is adjacent to B and NOT adjacent to A, C must sit opposite A!'],
     ['System of Symmetric Equations', 'Find the value of x² + y².', 'x + y = 9', 'x·y = 14', 'C', 'x² + y² = (x+y)² - 2xy = 81 - 28 = 53; requires both.'],
     ['Remainder Modulo 5', 'What is the remainder when integer N is divided by 5?', 'N ends in the digit 7', 'N leaves remainder 2 when divided by 10', 'E', 'Any integer ending in 7 or ≡ 2 (mod 10) leaves remainder 2 mod 5. Each alone suffices!'],
@@ -775,7 +750,7 @@ function buildAlgebraQuestions(): CurriculumQuestionSeed[] {
         'Reciprocal Identities (x + 1/x)',
         `If x + 1/x = ${r.k}, what is the value of x² + 1/x²?`,
         `${r.sq}`,
-        [`${r.sq + 2}`, `${r.sq + 4}`, `${r.k * r.k}`],
+        [`${r.sq + 2}`, `${r.sq + 4}`, `${r.sq - 2}`],
         `x² + 1/x² = (x + 1/x)² - 2 = ${r.k}² - 2 = ${r.sq}.`,
         idx,
       ),
