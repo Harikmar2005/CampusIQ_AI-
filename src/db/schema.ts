@@ -1317,3 +1317,25 @@ export const studentAchievements = pgTable(
     index('idx_student_achievements_college').on(t.collegeId),
   ],
 );
+
+export const studyFocusSessions = pgTable(
+  'study_focus_sessions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    collegeId: uuid('college_id')
+      .notNull()
+      .references(() => colleges.id, { onDelete: 'cascade' }),
+    studentId: uuid('student_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sessionType: text('session_type').notNull().default('FOCUS'), // FOCUS | SHORT_BREAK | LONG_BREAK
+    durationMinutes: integer('duration_minutes').notNull().default(25),
+    completedAt: timestamp('completed_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_study_focus_sessions_college_student').on(t.collegeId, t.studentId, t.completedAt),
+    index('idx_study_focus_sessions_student_completed').on(t.studentId, t.completedAt),
+  ],
+);
+

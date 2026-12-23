@@ -24,13 +24,27 @@
     --radius: 0.75rem;
 
     /* Layout & Density Tokens */
-    --sidebar-width: 250px;
+    --sidebar-width: 244px;
     --sidebar-collapsed-width: 72px;
     --header-height: 60px;
-    --card-radius: 12px;
+    --card-radius: 14px;
     --space-page-desktop: 24px;
     --space-page-tablet: 20px;
     --space-page-mobile: 12px;
+
+    /* Premium Dark Dashboard Palette */
+    --dash-bg: #070B18;
+    --dash-sidebar: #080D1B;
+    --dash-card: #10182B;
+    --dash-card-2: #151E35;
+    --dash-border: rgba(148, 163, 184, 0.15);
+    --dash-blue: #438BFF;
+    --dash-purple: #7857FF;
+    --dash-cyan: #35C8F4;
+    --dash-success: #36D399;
+    --dash-warning: #F5B85C;
+    --dash-text: #F8FAFC;
+    --dash-text-muted: #94A3B8;
   }
 
   html,
@@ -46,8 +60,8 @@
   }
 
   .dark body {
-    background-color: #020617;
-    color: #f1f5f9;
+    background-color: #070B18;
+    color: #F8FAFC;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -71,3 +85,141 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Subtle dark dashboard ambient surface & restrained glow utilities */
+.dark .dash-surface {
+  background-color: #10182B;
+  border-color: rgba(148, 163, 184, 0.15);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.dark .dash-surface:hover {
+  border-color: rgba(67, 139, 255, 0.3);
+}
+
+.dark .dash-surface-subtle {
+  background-color: #151E35;
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+.dark .dash-hero-bg {
+  background:
+    radial-gradient(640px circle at 12% -20%, rgba(67, 139, 255, 0.16), transparent 60%),
+    radial-gradient(520px circle at 92% 110%, rgba(120, 87, 255, 0.16), transparent 58%),
+    #10182B;
+}
+
+.dash-glow-blue {
+  box-shadow: 0 0 18px rgba(67, 139, 255, 0.28);
+}
+
+.dash-glow-nav {
+  box-shadow: 0 0 20px rgba(67, 139, 255, 0.2);
+}
+
+.dash-bar-glow {
+  filter: drop-shadow(0 0 6px rgba(67, 139, 255, 0.42));
+}
+
+/* Daily Streak blue-violet flame & milestone animations */
+@keyframes streakFlameBreathe {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 0 28px rgba(53, 200, 244, 0.48)) drop-shadow(0 0 56px rgba(120, 87, 255, 0.34));
+  }
+  50% {
+    transform: translateY(-4px) scale(1.03);
+    filter: drop-shadow(0 0 38px rgba(53, 200, 244, 0.68)) drop-shadow(0 0 72px rgba(120, 87, 255, 0.46));
+  }
+}
+
+@keyframes streakAuraPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes streakSparkFloat {
+  0% {
+    transform: translateY(0) scale(0.9);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-28px) scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes streakMilestoneGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(53, 200, 244, 0.55), 0 0 16px rgba(67, 139, 255, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 1px rgba(53, 200, 244, 0.92), 0 0 24px rgba(120, 87, 255, 0.46);
+  }
+}
+
+@keyframes streakParticleBurst {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx, 0px), var(--ty, -60px)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes streakRewardReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.streak-flame-animate {
+  animation: streakFlameBreathe 3.4s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.streak-aura-animate {
+  animation: streakAuraPulse 3.4s ease-in-out infinite;
+}
+
+.streak-spark-1 {
+  animation: streakSparkFloat 2.8s ease-out infinite;
+}
+
+.streak-spark-2 {
+  animation: streakSparkFloat 3.3s ease-out 0.9s infinite;
+}
+
+.streak-spark-3 {
+  animation: streakSparkFloat 2.6s ease-out 1.7s infinite;
+}
+
+.streak-milestone-current {
+  animation: streakMilestoneGlow 2.6s ease-in-out infinite;
+}
+
+.streak-particle {
+  animation: streakParticleBurst 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.streak-reward-reveal {
+  animation: streakRewardReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+

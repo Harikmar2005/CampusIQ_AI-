@@ -1,8 +1,10 @@
 import { Router } from 'express';
-import { and, desc, eq, isNull, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../../db/index.ts';
 import {
+  aptitudeSubjects,
+  aptitudeTopics,
   assessments,
   batches,
   codingProblems,
@@ -11,13 +13,16 @@ import {
   departments,
   driveApplications,
   learningProgress,
+  missionTasks,
   notifications,
   placementDrives,
   studentDailyMissions,
   studentProfiles,
+  studentQuestionAttempts,
   studentStreaks,
   studentTopicProgress,
   studentXp,
+  studyFocusSessions,
   studyPlans,
   studyPlanTasks,
   testAttempts,
@@ -229,6 +234,136 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
       .orderBy(desc(notifications.createdAt))
       .limit(8);
 
+    // Current week range (Monday 00:00 UTC through Sunday 23:59:59 UTC)
+    const now = new Date();
+    const utcDay = now.getUTCDay(); // 0=Sun, 1=Mon, ...
+    const diffToMonday = utcDay === 0 ? -6 : 1 - utcDay;
+    const weekStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + diffToMonday, 0, 0, 0, 0),
+    );
+    const todayStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0),
+    );
+
+    const [
+      todayMissionTaskRows,
+      subjectCountRows,
+      allTopicsRows,
+      weekQuestionAttempts,
+      weekCodingAccepted,
+      weekTestAttempts,
+      weekFocusSessions,
+      chronologicalAttempts,
+    ] = await Promise.all([
+      todayMissionRow
+        ? db
+            .select({
+              id: missionTasks.id,
+              topicId: missionTasks.topicId,
+              title: missionTasks.title,
+              description: missionTasks.description,
+              taskType: missionTasks.taskType,
+              difficulty: missionTasks.difficulty,
+              estimatedDurationMinutes: missionTasks.estimatedDurationMinutes,
+              xpReward: missionTasks.xpReward,
+              dueDate: missionTasks.dueDate,
+              status: missionTasks.status,
+              targetCount: missionTasks.targetCount,
+              progressCount: missionTasks.progressCount,
+            })
+            .from(missionTasks)
+            .where(
+              and(
+                eq(missionTasks.collegeId, collegeId),
+                eq(missionTasks.studentId, authUser.id),
+                eq(missionTasks.studentDailyMissionId, todayMissionRow.id),
+              ),
+            )
+            .orderBy(asc(missionTasks.createdAt))
+        : Promise.resolve([]),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(aptitudeSubjects)
+        .where(or(isNull(aptitudeSubjects.collegeId), eq(aptitudeSubjects.collegeId, collegeId))),
+      db
+        .select({
+          id: aptitudeTopics.id,
+          name: aptitudeTopics.name,
+          subjectId: aptitudeTopics.subjectId,
+          displayOrder: aptitudeTopics.displayOrder,
+          chapterNumber: aptitudeTopics.chapterNumber,
+          subjectName: aptitudeSubjects.name,
+        })
+        .from(aptitudeTopics)
+        .innerJoin(aptitudeSubjects, eq(aptitudeTopics.subjectId, aptitudeSubjects.id))
+        .where(or(isNull(aptitudeTopics.collegeId), eq(aptitudeTopics.collegeId, collegeId)))
+        .orderBy(asc(aptitudeSubjects.displayOrder), asc(aptitudeTopics.displayOrder)),
+      db
+        .select({
+          createdAt: studentQuestionAttempts.createdAt,
+          timeSpentSeconds: studentQuestionAttempts.timeSpentSeconds,
+        })
+        .from(studentQuestionAttempts)
+        .where(
+          and(
+            eq(studentQuestionAttempts.collegeId, collegeId),
+            eq(studentQuestionAttempts.studentId, authUser.id),
+            gte(studentQuestionAttempts.createdAt, weekStart),
+          ),
+        ),
+      db
+        .select({
+          createdAt: codingSubmissions.createdAt,
+        })
+        .from(codingSubmissions)
+        .where(
+          and(
+            eq(codingSubmissions.collegeId, collegeId),
+            eq(codingSubmissions.studentId, authUser.id),
+            eq(codingSubmissions.status, 'ACCEPTED'),
+            gte(codingSubmissions.createdAt, weekStart),
+          ),
+        ),
+      db
+        .select({
+          startedAt: testAttempts.startedAt,
+        })
+        .from(testAttempts)
+        .where(
+          and(
+            eq(testAttempts.collegeId, collegeId),
+            eq(testAttempts.studentId, authUser.id),
+            gte(testAttempts.startedAt, weekStart),
+          ),
+        ),
+      db
+        .select({
+          sessionType: studyFocusSessions.sessionType,
+          durationMinutes: studyFocusSessions.durationMinutes,
+          completedAt: studyFocusSessions.completedAt,
+        })
+        .from(studyFocusSessions)
+        .where(
+          and(
+            eq(studyFocusSessions.collegeId, collegeId),
+            eq(studyFocusSessions.studentId, authUser.id),
+            gte(studyFocusSessions.completedAt, weekStart),
+          ),
+        ),
+      db
+        .select({
+          id: testAttempts.id,
+          score: testAttempts.score,
+          maxScore: testAttempts.maxScore,
+          submittedAt: testAttempts.submittedAt,
+          startedAt: testAttempts.startedAt,
+        })
+        .from(testAttempts)
+        .where(and(eq(testAttempts.collegeId, collegeId), eq(testAttempts.studentId, authUser.id)))
+        .orderBy(asc(testAttempts.startedAt))
+        .limit(12),
+    ]);
+
     // Deterministic readiness score calculation combining topic progress + learning progress
     const completedTasksCount = tasks.filter((t) => t.isCompleted).length;
     const studyPlanCompletionRatio = tasks.length > 0 ? completedTasksCount / tasks.length : 0;
@@ -269,6 +404,189 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
 
     const levelInfo = computeStudentLevel(xpRow?.totalXp ?? 0);
 
+    // Build honest Weekly Study Activity (Mon–Sun current UTC week)
+    const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const weeklyMap = new Map<
+      string,
+      {
+        day: string;
+        date: string;
+        studySecondsFromAttempts: number;
+        focusMinutes: number;
+        questionsAttempted: number;
+        codingCompleted: number;
+        assessmentsAttempted: number;
+      }
+    >();
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(weekStart);
+      d.setUTCDate(weekStart.getUTCDate() + i);
+      const isoDate = d.toISOString().slice(0, 10);
+      weeklyMap.set(isoDate, {
+        day: dayLabels[i]!,
+        date: isoDate,
+        studySecondsFromAttempts: 0,
+        focusMinutes: 0,
+        questionsAttempted: 0,
+        codingCompleted: 0,
+        assessmentsAttempted: 0,
+      });
+    }
+
+    for (const qa of weekQuestionAttempts) {
+      const key = qa.createdAt.toISOString().slice(0, 10);
+      const bucket = weeklyMap.get(key);
+      if (bucket) {
+        bucket.questionsAttempted += 1;
+        bucket.studySecondsFromAttempts += Math.max(0, qa.timeSpentSeconds);
+      }
+    }
+
+    for (const cs of weekCodingAccepted) {
+      const key = cs.createdAt.toISOString().slice(0, 10);
+      const bucket = weeklyMap.get(key);
+      if (bucket) bucket.codingCompleted += 1;
+    }
+
+    for (const ta of weekTestAttempts) {
+      const key = ta.startedAt.toISOString().slice(0, 10);
+      const bucket = weeklyMap.get(key);
+      if (bucket) bucket.assessmentsAttempted += 1;
+    }
+
+    let focusSessionsToday = 0;
+    let focusMinutesToday = 0;
+    let focusMinutesThisWeek = 0;
+    let focusSessionsThisWeek = 0;
+
+    for (const fs of weekFocusSessions) {
+      if (fs.sessionType === 'FOCUS') {
+        focusSessionsThisWeek += 1;
+        focusMinutesThisWeek += fs.durationMinutes;
+        if (fs.completedAt >= todayStart) {
+          focusSessionsToday += 1;
+          focusMinutesToday += fs.durationMinutes;
+        }
+        const key = fs.completedAt.toISOString().slice(0, 10);
+        const bucket = weeklyMap.get(key);
+        if (bucket) bucket.focusMinutes += fs.durationMinutes;
+      }
+    }
+
+    const weeklyActivity = Array.from(weeklyMap.values()).map((b) => ({
+      day: b.day,
+      date: b.date,
+      studyMinutes: b.focusMinutes + Math.round(b.studySecondsFromAttempts / 60),
+      questionsAttempted: b.questionsAttempted,
+      codingCompleted: b.codingCompleted,
+      assessmentsAttempted: b.assessmentsAttempted,
+    }));
+
+    // Honest Readiness Trend from real chronological test attempts (only >= 2 points)
+    const realTrendPoints = chronologicalAttempts
+      .filter((a) => Number(a.maxScore) > 0)
+      .map((a) => {
+        const dt = a.submittedAt ?? a.startedAt;
+        return {
+          date: dt.toISOString().slice(0, 10),
+          label: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          score: Math.round((Number(a.score) / Number(a.maxScore)) * 100),
+        };
+      });
+    const readinessTrend = realTrendPoints.length >= 2 ? realTrendPoints : [];
+
+    // Aptitude Summary (real counts from DB)
+    const totalSubjects = subjectCountRows[0]?.count ?? 0;
+    const totalTopics = allTopicsRows.length;
+    const progressByTopic = new Map(topicProgressRows.map((p) => [p.topicId, p]));
+    const topicsCompleted = topicProgressRows.filter(
+      (p) => p.lessonCompleted || p.masteryStatus === 'MASTERED',
+    ).length;
+    const totalQuestionsAttempted = topicProgressRows.reduce(
+      (sum, p) => sum + p.questionsAttempted,
+      0,
+    );
+    const totalQuestionsCorrect = topicProgressRows.reduce(
+      (sum, p) => sum + p.questionsCorrect,
+      0,
+    );
+    const aptitudeAccuracyPercent =
+      totalQuestionsAttempted > 0
+        ? Math.round((totalQuestionsCorrect / totalQuestionsAttempted) * 100)
+        : 0;
+
+    // Pick current chapter honestly: most recently read topic, or first incomplete topic
+    const topicMetaMap = new Map(allTopicsRows.map((t) => [t.id, t]));
+    const recentReadProgress = [...topicProgressRows]
+      .filter((p) => p.lastReadingUpdatedAt && topicMetaMap.has(p.topicId))
+      .sort(
+        (a, b) =>
+          (b.lastReadingUpdatedAt?.getTime() ?? 0) - (a.lastReadingUpdatedAt?.getTime() ?? 0),
+      )[0];
+
+    let currentChapter: {
+      topicId: string;
+      name: string;
+      subjectName: string;
+      chapterNumber: number | null;
+      completionPercent: number;
+      lastSection: string;
+    } | null = null;
+
+    if (recentReadProgress) {
+      const meta = topicMetaMap.get(recentReadProgress.topicId)!;
+      currentChapter = {
+        topicId: meta.id,
+        name: meta.name,
+        subjectName: meta.subjectName,
+        chapterNumber: meta.chapterNumber,
+        completionPercent: recentReadProgress.completionPercent,
+        lastSection: recentReadProgress.lastSection || 'intro',
+      };
+    } else {
+      const firstIncomplete = allTopicsRows.find((t) => {
+        const pr = progressByTopic.get(t.id);
+        return !pr || (!pr.lessonCompleted && pr.masteryStatus !== 'MASTERED');
+      });
+      if (firstIncomplete) {
+        const pr = progressByTopic.get(firstIncomplete.id);
+        currentChapter = {
+          topicId: firstIncomplete.id,
+          name: firstIncomplete.name,
+          subjectName: firstIncomplete.subjectName,
+          chapterNumber: firstIncomplete.chapterNumber,
+          completionPercent: pr?.completionPercent ?? 0,
+          lastSection: pr?.lastSection || 'intro',
+        };
+      }
+    }
+
+    const aptitudeProgressPercent =
+      totalTopics > 0 ? Math.round((topicsCompleted / totalTopics) * 100) : Math.round(aptitudeAveragePercent);
+    const codingProgressPercent = Math.round(codingSolvedRatio * 100);
+    const assessmentCompletionPercent =
+      activeAssessments.length > 0
+        ? Math.min(
+            100,
+            Math.round(
+              (new Set(attempts.map((a) => a.assessmentId)).size / activeAssessments.length) * 100,
+            ),
+          )
+        : 0;
+
+    // Real profile completion calculation
+    const profileChecks = [
+      Boolean(profile?.rollNumber?.trim()),
+      Boolean(profile?.departmentId),
+      Boolean(profile?.batchId),
+      studentCgpa > 0,
+      Boolean(profile?.targetRole?.trim()),
+      Array.isArray(profile?.skills) && profile.skills.length > 0,
+    ];
+    const filledFields = profileChecks.filter(Boolean).length;
+    const profileCompletionPercent = Math.round((filledFields / profileChecks.length) * 100);
+
     res.json({
       profile: profile
         ? {
@@ -279,6 +597,7 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
           }
         : null,
       readiness,
+      readinessTrend,
       gamificationSummary: {
         totalXp: xpRow?.totalXp ?? 0,
         level: levelInfo.level,
@@ -287,6 +606,44 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
         missionsTotalToday: todayMissionRow?.totalTasks ?? 0,
         topicsMastered: topicProgressRows.filter((t) => t.masteryStatus === 'MASTERED').length,
       },
+      aptitudeSummary: {
+        totalSubjects,
+        totalTopics,
+        topicsCompleted,
+        questionsAttempted: totalQuestionsAttempted,
+        questionsCorrect: totalQuestionsCorrect,
+        accuracyPercent: aptitudeAccuracyPercent,
+        averageCompletionPercent: Math.round(aptitudeAveragePercent),
+        currentChapter,
+      },
+      codingSummary: {
+        solvedCount: solvedUniqueCount,
+        totalProblems: codingProblemRows.length,
+        progressPercent: codingProgressPercent,
+      },
+      assessmentSummary: {
+        publishedCount: activeAssessments.length,
+        attemptedCount: new Set(attempts.map((a) => a.assessmentId)).size,
+        completionPercent: assessmentCompletionPercent,
+        averageScorePercent: Math.round(mockTestAveragePercent),
+      },
+      focusSummary: {
+        completedSessionsToday: focusSessionsToday,
+        focusMinutesToday,
+        focusMinutesThisWeek,
+        totalSessionsThisWeek: focusSessionsThisWeek,
+      },
+      academicStatus: {
+        profileCompletionPercent,
+        profileVerified: Boolean(profile && filledFields >= 4),
+        filledFields,
+        totalFields: profileChecks.length,
+        aptitudeProgressPercent,
+        codingProgressPercent,
+        assessmentReadinessPercent: Math.round(mockTestAveragePercent),
+      },
+      weeklyActivity,
+      todayMissionTasks: todayMissionTaskRows,
       assessments: activeAssessments,
       recentAttempts: attempts,
       codingProblems: codingProblemRows,
@@ -294,6 +651,82 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
       studyPlanTasks: tasks,
       placementDrives: drives,
       notifications: userNotifications,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const FocusSessionSchema = z.object({
+  sessionType: z.enum(['FOCUS', 'SHORT_BREAK', 'LONG_BREAK']).default('FOCUS'),
+  durationMinutes: z.number().int().min(1).max(120),
+});
+
+router.post('/focus-sessions', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const collegeId = assertTenantAccess(authUser);
+    const payload = FocusSessionSchema.parse(req.body);
+
+    const [created] = await db
+      .insert(studyFocusSessions)
+      .values({
+        collegeId,
+        studentId: authUser.id,
+        sessionType: payload.sessionType,
+        durationMinutes: payload.durationMinutes,
+      })
+      .returning();
+
+    const now = new Date();
+    const utcDay = now.getUTCDay();
+    const diffToMonday = utcDay === 0 ? -6 : 1 - utcDay;
+    const weekStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + diffToMonday, 0, 0, 0, 0),
+    );
+    const todayStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0),
+    );
+
+    const weekSessions = await db
+      .select({
+        sessionType: studyFocusSessions.sessionType,
+        durationMinutes: studyFocusSessions.durationMinutes,
+        completedAt: studyFocusSessions.completedAt,
+      })
+      .from(studyFocusSessions)
+      .where(
+        and(
+          eq(studyFocusSessions.collegeId, collegeId),
+          eq(studyFocusSessions.studentId, authUser.id),
+          gte(studyFocusSessions.completedAt, weekStart),
+        ),
+      );
+
+    let completedSessionsToday = 0;
+    let focusMinutesToday = 0;
+    let focusMinutesThisWeek = 0;
+    let totalSessionsThisWeek = 0;
+
+    for (const s of weekSessions) {
+      if (s.sessionType === 'FOCUS') {
+        totalSessionsThisWeek += 1;
+        focusMinutesThisWeek += s.durationMinutes;
+        if (s.completedAt >= todayStart) {
+          completedSessionsToday += 1;
+          focusMinutesToday += s.durationMinutes;
+        }
+      }
+    }
+
+    res.status(201).json({
+      session: created,
+      focusSummary: {
+        completedSessionsToday,
+        focusMinutesToday,
+        focusMinutesThisWeek,
+        totalSessionsThisWeek,
+      },
     });
   } catch (error) {
     next(error);

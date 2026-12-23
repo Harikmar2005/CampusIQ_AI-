@@ -946,3 +946,307 @@ export async function getStudentGamificationSummary(params: {
     },
   };
 }
+
+export const SEVEN_DAY_REWARD_BADGE_CODE = 'STREAK_7_DAY_REWARD';
+export const SEVEN_DAY_REWARD_XP = 150;
+
+/**
+ * Accepts an optional client-supplied YYYY-MM-DD local date ONLY when it falls
+ * within ±1 calendar day of server UTC date (prevents timezone spoofing while
+ * honoring the student's real local day).
+ */
+export function resolveSafeStudentDate(clientDate?: string | null, now = new Date()): {
+  todayDate: string;
+  yesterdayDate: string;
+} {
+  const serverToday = getUtcDateString(now);
+  let chosen = serverToday;
+
+  if (clientDate && /^\d{4}-\d{2}-\d{2}$/.test(clientDate)) {
+    const parsedClient = Date.parse(`${clientDate}T00:00:00Z`);
+    const parsedServer = Date.parse(`${serverToday}T00:00:00Z`);
+    if (Number.isFinite(parsedClient) && Number.isFinite(parsedServer)) {
+      const diffDays = Math.abs(parsedClient - parsedServer) / 86400000;
+      if (diffDays <= 1.01) {
+        chosen = clientDate;
+      }
+    }
+  }
+
+  const chosenMs = Date.parse(`${chosen}T00:00:00Z`);
+  const yesterdayDate = new Date(chosenMs - 86400000).toISOString().slice(0, 10);
+  return { todayDate: chosen, yesterdayDate };
+}
+
+export interface StreakDayMilestone {
+  dayNumber: number; // 1..7
+  state: 'COMPLETED' | 'CURRENT' | 'UPCOMING';
+  isRewardDay: boolean;
+}
+
+export function computeStreakMilestoneState(params: {
+  rawDailyStreak: number;
+  longestDailyStreak: number;
+  lastActiveDate: string | null;
+  todayDate: string;
+  yesterdayDate: string;
+  rewardClaimed: boolean;
+}) {
+  const isActiveToday = params.lastActiveDate === params.todayDate;
+  const isActiveYesterday = params.lastActiveDate === params.yesterdayDate;
+  const isStreakBroken =
+    params.lastActiveDate !== null && !isActiveToday && !isActiveYesterday && params.rawDailyStreak > 0;
+
+  const effectiveDailyStreak = isStreakBroken ? 0 : Math.max(0, params.rawDailyStreak);
+  const rewardUnlocked = effectiveDailyStreak >= 7 || params.longestDailyStreak >= 7;
+  const rewardStatus: 'LOCKED' | 'AVAILABLE' | 'CLAIMED' = params.rewardClaimed
+    ? 'CLAIMED'
+    : rewardUnlocked
+      ? 'AVAILABLE'
+      : 'LOCKED';
+
+  const daysCompletedInCycle = Math.min(7, effectiveDailyStreak);
+  const currentDayNumber = isActiveToday
+    ? Math.min(7, Math.max(1, effectiveDailyStreak))
+    : Math.min(7, effectiveDailyStreak + 1);
+
+  const days: StreakDayMilestone[] = Array.from({ length: 7 }, (_, idx) => {
+    const dayNumber = idx + 1;
+    let state: StreakDayMilestone['state'];
+    if (dayNumber <= daysCompletedInCycle) {
+      state = 'COMPLETED';
+    } else if (!isActiveToday && dayNumber === currentDayNumber) {
+      state = 'CURRENT';
+    } else {
+      state = 'UPCOMING';
+    }
+    return {
+      dayNumber,
+      state,
+      isRewardDay: dayNumber === 7,
+    };
+  });
+
+  const daysRemainingForReward = Math.max(0, 7 - effectiveDailyStreak);
+
+  return {
+    effectiveDailyStreak,
+    rawDailyStreak: Math.max(0, params.rawDailyStreak),
+    longestDailyStreak: Math.max(0, params.longestDailyStreak),
+    lastActiveDate: params.lastActiveDate,
+    isActiveToday,
+    isStreakBroken,
+    rewardUnlocked,
+    rewardClaimed: params.rewardClaimed,
+    rewardStatus,
+    daysRemainingForReward,
+    currentDayNumber,
+    days,
+  };
+}
+
+export async function getStudentStreakDetails(params: {
+  studentId: string;
+  collegeId: string;
+  clientDate?: string | null;
+}) {
+  const { todayDate, yesterdayDate } = resolveSafeStudentDate(params.clientDate);
+
+  const [[streakRow], [xpRow], [rewardRow], [todayMissionRow]] = await Promise.all([
+    db
+      .select()
+      .from(studentStreaks)
+      .where(and(eq(studentStreaks.studentId, params.studentId), eq(studentStreaks.collegeId, params.collegeId)))
+      .limit(1),
+    db
+      .select()
+      .from(studentXp)
+      .where(and(eq(studentXp.studentId, params.studentId), eq(studentXp.collegeId, params.collegeId)))
+      .limit(1),
+    db
+      .select()
+      .from(studentAchievements)
+      .where(
+        and(
+          eq(studentAchievements.studentId, params.studentId),
+          eq(studentAchievements.badgeCode, SEVEN_DAY_REWARD_BADGE_CODE),
+        ),
+      )
+      .limit(1),
+    db
+      .select({
+        completedTasks: studentDailyMissions.completedTasks,
+        totalTasks: studentDailyMissions.totalTasks,
+      })
+      .from(studentDailyMissions)
+      .where(
+        and(
+          eq(studentDailyMissions.studentId, params.studentId),
+          eq(studentDailyMissions.missionDate, todayDate),
+        ),
+      )
+      .limit(1),
+  ]);
+
+  const milestone = computeStreakMilestoneState({
+    rawDailyStreak: streakRow?.currentDailyStreak ?? 0,
+    longestDailyStreak: streakRow?.longestDailyStreak ?? 0,
+    lastActiveDate: streakRow?.lastActiveDate ?? null,
+    todayDate,
+    yesterdayDate,
+    rewardClaimed: Boolean(rewardRow),
+  });
+
+  const levelInfo = computeStudentLevel(xpRow?.totalXp ?? 0);
+
+  return {
+    todayDate,
+    ...milestone,
+    currentWeeklyStreak: streakRow?.currentWeeklyStreak ?? 0,
+    longestWeeklyStreak: streakRow?.longestWeeklyStreak ?? 0,
+    todayMissionsCompleted: todayMissionRow?.completedTasks ?? 0,
+    todayMissionsTotal: todayMissionRow?.totalTasks ?? 0,
+    xp: {
+      totalXp: xpRow?.totalXp ?? 0,
+      level: levelInfo.level,
+    },
+    reward: {
+      badgeCode: SEVEN_DAY_REWARD_BADGE_CODE,
+      title: '7-Day Consistency Reward',
+      description: 'Awarded for completing qualifying placement prep activities for 7 consecutive days.',
+      xpBonus: SEVEN_DAY_REWARD_XP,
+      status: milestone.rewardStatus,
+      claimedAt: rewardRow?.earnedAt ? rewardRow.earnedAt.toISOString() : null,
+    },
+  };
+}
+
+/**
+ * Atomically claims the 7-day streak reward inside a PostgreSQL transaction.
+ * Uses unique index (student_id, badge_code) with ON CONFLICT DO NOTHING so
+ * refreshes, retries, or concurrent requests can never award duplicate XP.
+ */
+export async function claimSevenDayStreakReward(params: {
+  studentId: string;
+  collegeId: string;
+  clientDate?: string | null;
+}) {
+  const { todayDate, yesterdayDate } = resolveSafeStudentDate(params.clientDate);
+  const currentWeek = getIsoWeekBucket();
+  const currentMonth = getUtcMonthBucket();
+
+  return db.transaction(async (tx) => {
+    const [streakRow] = await tx
+      .select()
+      .from(studentStreaks)
+      .where(and(eq(studentStreaks.studentId, params.studentId), eq(studentStreaks.collegeId, params.collegeId)))
+      .limit(1);
+
+    const [existingReward] = await tx
+      .select()
+      .from(studentAchievements)
+      .where(
+        and(
+          eq(studentAchievements.studentId, params.studentId),
+          eq(studentAchievements.badgeCode, SEVEN_DAY_REWARD_BADGE_CODE),
+        ),
+      )
+      .limit(1);
+
+    if (existingReward) {
+      return {
+        claimed: true,
+        alreadyClaimed: true,
+        xpAwardedNow: 0,
+        claimedAt: existingReward.earnedAt.toISOString(),
+      };
+    }
+
+    const state = computeStreakMilestoneState({
+      rawDailyStreak: streakRow?.currentDailyStreak ?? 0,
+      longestDailyStreak: streakRow?.longestDailyStreak ?? 0,
+      lastActiveDate: streakRow?.lastActiveDate ?? null,
+      todayDate,
+      yesterdayDate,
+      rewardClaimed: false,
+    });
+
+    if (!state.rewardUnlocked) {
+      return {
+        claimed: false,
+        alreadyClaimed: false,
+        xpAwardedNow: 0,
+        daysRemaining: state.daysRemainingForReward,
+      };
+    }
+
+    const inserted = await tx
+      .insert(studentAchievements)
+      .values({
+        collegeId: params.collegeId,
+        studentId: params.studentId,
+        badgeCode: SEVEN_DAY_REWARD_BADGE_CODE,
+        title: '7-Day Consistency Reward',
+        description: 'Completed 7 consecutive days of placement preparation.',
+        xpBonus: SEVEN_DAY_REWARD_XP,
+      })
+      .onConflictDoNothing()
+      .returning();
+
+    if (inserted.length === 0) {
+      return {
+        claimed: true,
+        alreadyClaimed: true,
+        xpAwardedNow: 0,
+        claimedAt: new Date().toISOString(),
+      };
+    }
+
+    const [existingXp] = await tx
+      .select()
+      .from(studentXp)
+      .where(eq(studentXp.studentId, params.studentId))
+      .limit(1);
+
+    const newTotal = (existingXp?.totalXp ?? 0) + SEVEN_DAY_REWARD_XP;
+    const prevWeekly = existingXp?.weekBucket === currentWeek ? existingXp.weeklyXp : 0;
+    const prevMonthly = existingXp?.monthBucket === currentMonth ? existingXp.monthlyXp : 0;
+    const { level } = computeStudentLevel(newTotal);
+
+    if (!existingXp) {
+      await tx.insert(studentXp).values({
+        collegeId: params.collegeId,
+        studentId: params.studentId,
+        totalXp: newTotal,
+        weeklyXp: SEVEN_DAY_REWARD_XP,
+        monthlyXp: SEVEN_DAY_REWARD_XP,
+        level,
+        missionsCompletedTotal: 0,
+        activeDaysThisMonth: 1,
+        weekBucket: currentWeek,
+        monthBucket: currentMonth,
+      });
+    } else {
+      await tx
+        .update(studentXp)
+        .set({
+          totalXp: newTotal,
+          weeklyXp: prevWeekly + SEVEN_DAY_REWARD_XP,
+          monthlyXp: prevMonthly + SEVEN_DAY_REWARD_XP,
+          level,
+          weekBucket: currentWeek,
+          monthBucket: currentMonth,
+          updatedAt: new Date(),
+        })
+        .where(eq(studentXp.id, existingXp.id));
+    }
+
+    return {
+      claimed: true,
+      alreadyClaimed: false,
+      xpAwardedNow: SEVEN_DAY_REWARD_XP,
+      claimedAt: inserted[0]!.earnedAt.toISOString(),
+    };
+  });
+}
+

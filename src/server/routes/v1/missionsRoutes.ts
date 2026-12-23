@@ -17,8 +17,10 @@ import {
 import { ApiError } from '../../middleware/errorHandler.ts';
 import {
   awardVerifiedTaskCompletion,
+  claimSevenDayStreakReward,
   getOrGenerateDailyMissionsForStudent,
   getStudentGamificationSummary,
+  getStudentStreakDetails,
 } from '../../services/domain/missionService.ts';
 
 const router = Router();
@@ -250,6 +252,63 @@ router.post('/tasks/:taskId/verify', async (req: AuthRequest, res, next) => {
       alreadyAwarded: false,
       xpAwardedNow: result.xpAwardedNow,
       unlockedBadges: result.unlockedBadges,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/streak', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const collegeId = assertTenantAccess(authUser);
+    const clientDate =
+      typeof req.query['date'] === 'string' ? req.query['date'] : undefined;
+
+    const details = await getStudentStreakDetails({
+      studentId: authUser.id,
+      collegeId,
+      clientDate,
+    });
+
+    res.json(details);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/streak/claim-reward', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    const collegeId = assertTenantAccess(authUser);
+    const clientDate =
+      typeof req.body?.date === 'string' ? req.body.date : undefined;
+
+    const result = await claimSevenDayStreakReward({
+      studentId: authUser.id,
+      collegeId,
+      clientDate,
+    });
+
+    if (!result.claimed) {
+      res.status(400).json({
+        error: {
+          code: 'STREAK_REWARD_LOCKED',
+          message: `Complete ${result.daysRemaining ?? 7} more consecutive day(s) to unlock this reward.`,
+        },
+      });
+      return;
+    }
+
+    const details = await getStudentStreakDetails({
+      studentId: authUser.id,
+      collegeId,
+      clientDate,
+    });
+
+    res.json({
+      ...result,
+      streak: details,
     });
   } catch (error) {
     next(error);

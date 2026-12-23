@@ -96,6 +96,7 @@ interface MissionCentreViewProps {
   onOpenTopic: (topicId: string) => void;
   onNavigate: (navId: string) => void;
   onStatsChanged?: () => void;
+  onOpenStreak?: (mode?: 'page' | 'modal') => void;
 }
 
 const TASK_TYPE_LABEL: Record<MissionTask['taskType'], string> = {
@@ -120,6 +121,7 @@ export function MissionCentreView({
   onOpenTopic,
   onNavigate,
   onStatsChanged,
+  onOpenStreak,
 }: MissionCentreViewProps) {
   const [data, setData] = useState<MissionsTodayResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -205,6 +207,7 @@ export function MissionCentreView({
         if (json.unlockedBadges && json.unlockedBadges.length > 0) {
           toast.success(`Badge unlocked: ${json.unlockedBadges.join(', ')}`);
         }
+        onOpenStreak?.('modal');
       }
       await loadMissions();
       onStatsChanged?.();
@@ -360,21 +363,33 @@ export function MissionCentreView({
           </CardContent>
         </Card>
 
-        <Card className="flex flex-col justify-between">
-          <CardHeader className="p-3.5 pb-1.5 sm:p-4 sm:pb-1.5">
-            <CardDescription className="flex items-center gap-1.5 text-xs">
-              <Flame className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-              <span className="truncate">Active Streaks</span>
-            </CardDescription>
-            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
-              {gamification.streaks.currentDailyStreak}d · {gamification.streaks.currentWeeklyStreak}w
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500 tabular-nums">
-            Best: {gamification.streaks.longestDailyStreak}d ·{' '}
-            {gamification.streaks.longestWeeklyStreak}w
-          </CardContent>
-        </Card>
+        <button
+          type="button"
+          onClick={() => onOpenStreak?.('page')}
+          className="text-left rounded-[var(--card-radius)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#438BFF] cursor-pointer group"
+          aria-label="Open Daily Streak and Rewards screen"
+        >
+          <Card className="flex h-full flex-col justify-between transition-colors group-hover:border-[#35C8F4]/50">
+            <CardHeader className="p-3.5 pb-1.5 sm:p-4 sm:pb-1.5">
+              <CardDescription className="flex items-center justify-between gap-1.5 text-xs">
+                <span className="flex items-center gap-1.5 truncate">
+                  <Flame className="h-3.5 w-3.5 shrink-0 text-[#35C8F4]" />
+                  <span className="truncate">Active Streaks</span>
+                </span>
+                <span className="text-[10px] font-medium text-[#438BFF] group-hover:text-[#35C8F4] shrink-0">
+                  View
+                </span>
+              </CardDescription>
+              <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                {gamification.streaks.currentDailyStreak}d · {gamification.streaks.currentWeeklyStreak}w
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
+              Best: {gamification.streaks.longestDailyStreak}d ·{' '}
+              {gamification.streaks.longestWeeklyStreak}w
+            </CardContent>
+          </Card>
+        </button>
 
         <Card className="flex flex-col justify-between">
           <CardHeader className="p-3.5 pb-1.5 sm:p-4 sm:pb-1.5">
