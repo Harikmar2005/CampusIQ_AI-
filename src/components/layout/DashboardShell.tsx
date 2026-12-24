@@ -24,18 +24,18 @@ const THEME_STORAGE_KEY = 'placeprep_theme';
 
 function BrandMark() {
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#438BFF] to-[#7857FF] shadow-[0_0_16px_rgba(67,139,255,0.35)]">
-      <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 text-white" fill="none" aria-hidden="true">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#398BFF] to-[#35D5F2] shadow-[0_0_16px_rgba(57,139,255,0.38)]">
+      <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 text-[#070D1B]" fill="none" aria-hidden="true">
         <path
           d="M4.5 9.5L12 5L19.5 9.5L12 14L4.5 9.5Z"
           stroke="currentColor"
-          strokeWidth="1.9"
+          strokeWidth="2"
           strokeLinejoin="round"
         />
         <path
           d="M7.5 11.4V16.1C7.5 16.9 9.5 18.5 12 18.5C14.5 18.5 16.5 16.9 16.5 16.1V11.4"
           stroke="currentColor"
-          strokeWidth="1.9"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -96,12 +96,12 @@ export function DashboardShell({
     .join('');
 
   const renderSidebarContent = (isDesktopCollapsed: boolean, isMobileDrawer: boolean) => (
-    <div className="flex h-full flex-col justify-between bg-[#080D1B] text-[#F8FAFC] overflow-hidden">
+    <div className="flex h-full flex-col justify-between bg-[#0A1020] text-[#F5F7FF] overflow-hidden">
       <div className="flex min-h-0 flex-1 flex-col">
         {/* Brand Row + Collapse Toggle */}
         <div
           className={cn(
-            'flex h-[var(--header-height)] shrink-0 items-center border-b border-[rgba(148,163,184,0.15)]',
+            'flex h-[var(--header-height)] shrink-0 items-center border-b border-[rgba(154,170,196,0.14)]',
             isDesktopCollapsed ? 'justify-center px-2' : 'justify-between px-4',
           )}
         >
@@ -111,7 +111,7 @@ export function DashboardShell({
               onClick={() => setCollapsed(false)}
               title="Expand sidebar"
               aria-label="Expand sidebar"
-              className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[#151E35] transition-colors cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-[#111C32] transition-colors cursor-pointer"
             >
               <BrandMark />
             </button>
@@ -119,8 +119,8 @@ export function DashboardShell({
             <div className="flex min-w-0 items-center gap-2.5">
               <BrandMark />
               <div className="min-w-0">
-                <span className="block font-['Plus_Jakarta_Sans'] text-[15px] font-bold tracking-tight text-[#F8FAFC] whitespace-nowrap">
-                  PlacePrep AI
+                <span className="block font-['Plus_Jakarta_Sans'] text-[15px] font-bold tracking-tight text-[#F5F7FF] whitespace-nowrap">
+                  CampusIQ <span className="text-[#35D5F2]">AI</span>
                 </span>
               </div>
             </div>
@@ -192,20 +192,20 @@ export function DashboardShell({
                   isMobileDrawer && 'min-h-[44px]',
                   isDesktopCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3 text-left',
                   active
-                    ? 'bg-gradient-to-r from-[#438BFF]/22 to-[#7857FF]/12 text-[#F8FAFC] border border-[#438BFF]/35 dash-glow-nav'
-                    : 'border border-transparent text-[#94A3B8] hover:bg-[#151E35]/80 hover:text-[#F8FAFC]',
+                    ? 'bg-gradient-to-r from-[#398BFF]/22 to-[#35D5F2]/8 text-[#F5F7FF] border border-[#398BFF]/35 dash-glow-nav'
+                    : 'border border-transparent text-[#9AAAC4] hover:bg-[#111C32] hover:text-[#F5F7FF]',
                 )}
               >
                 {active && !isDesktopCollapsed && (
                   <span
-                    className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-gradient-to-b from-[#35C8F4] to-[#7857FF] shadow-[0_0_10px_rgba(53,200,244,0.65)]"
+                    className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-gradient-to-b from-[#35D5F2] to-[#398BFF] shadow-[0_0_10px_rgba(53,213,242,0.65)]"
                     aria-hidden="true"
                   />
                 )}
                 <Icon
                   className={cn(
                     'h-4 w-4 shrink-0 transition-colors',
-                    active ? 'text-[#35C8F4]' : 'text-[#94A3B8]',
+                    active ? 'text-[#35D5F2]' : 'text-[#9AAAC4]',
                   )}
                 />
                 {!isDesktopCollapsed && <span className="truncate text-[13px]">{item.label}</span>}
@@ -295,10 +295,10 @@ export function DashboardShell({
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-slate-50 text-slate-900 dark:bg-[#070B18] dark:text-[#F8FAFC] overflow-x-clip">
+    <div className="flex min-h-screen w-full bg-slate-50 text-slate-900 dark:bg-[#070D1B] dark:text-[#F5F7FF] overflow-x-clip">
       {/* Desktop Collapsible Sticky Sidebar */}
       <aside
-        className="hidden shrink-0 border-r border-slate-200 dark:border-[rgba(148,163,184,0.15)] transition-[width] duration-200 lg:block"
+        className="hidden shrink-0 border-r border-slate-200 dark:border-[rgba(154,170,196,0.14)] transition-[width] duration-200 lg:block"
         style={{
           width: collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-width)',
         }}
@@ -310,11 +310,11 @@ export function DashboardShell({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#070B18]/75 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#070D1B]/75 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-10 w-[264px] max-w-[85vw] border-r border-[rgba(148,163,184,0.15)]">
+          <div className="relative z-10 w-[264px] max-w-[85vw] border-r border-[rgba(154,170,196,0.14)]">
             {renderSidebarContent(false, true)}
           </div>
         </div>
@@ -322,7 +322,7 @@ export function DashboardShell({
 
       {/* Main Content Viewport */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-[var(--header-height)] items-center justify-between gap-3 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-[rgba(148,163,184,0.15)] dark:bg-[#080D1B]/90 px-3 sm:px-5 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-[var(--header-height)] items-center justify-between gap-3 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-[rgba(154,170,196,0.14)] dark:bg-[#0A1020]/90 px-3 sm:px-5 lg:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
               type="button"

@@ -293,6 +293,8 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
           displayOrder: aptitudeTopics.displayOrder,
           chapterNumber: aptitudeTopics.chapterNumber,
           subjectName: aptitudeSubjects.name,
+          subjectCode: aptitudeSubjects.code,
+          subjectOrder: aptitudeSubjects.displayOrder,
         })
         .from(aptitudeTopics)
         .innerJoin(aptitudeSubjects, eq(aptitudeTopics.subjectId, aptitudeSubjects.id))
@@ -562,6 +564,60 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
       }
     }
 
+    const subjectMap = new Map<
+      string,
+      {
+        subjectId: string;
+        code: string;
+        name: string;
+        order: number;
+        totalTopics: number;
+        completedTopics: number;
+        attemptedQuestions: number;
+        correctQuestions: number;
+      }
+    >();
+
+    for (const topic of allTopicsRows) {
+      let bucket = subjectMap.get(topic.subjectId);
+      if (!bucket) {
+        bucket = {
+          subjectId: topic.subjectId,
+          code: topic.subjectCode,
+          name: topic.subjectName,
+          order: topic.subjectOrder,
+          totalTopics: 0,
+          completedTopics: 0,
+          attemptedQuestions: 0,
+          correctQuestions: 0,
+        };
+        subjectMap.set(topic.subjectId, bucket);
+      }
+      bucket.totalTopics += 1;
+      const pr = progressByTopic.get(topic.id);
+      if (pr) {
+        if (pr.lessonCompleted || pr.masteryStatus === 'MASTERED') {
+          bucket.completedTopics += 1;
+        }
+        bucket.attemptedQuestions += pr.questionsAttempted;
+        bucket.correctQuestions += pr.questionsCorrect;
+      }
+    }
+
+    const subjectBreakdown = Array.from(subjectMap.values())
+      .sort((a, b) => a.order - b.order)
+      .map((s) => ({
+        subjectId: s.subjectId,
+        code: s.code,
+        name: s.name,
+        totalTopics: s.totalTopics,
+        completedTopics: s.completedTopics,
+        progressPercent: s.totalTopics > 0 ? Math.round((s.completedTopics / s.totalTopics) * 100) : 0,
+        attemptedQuestions: s.attemptedQuestions,
+        accuracyPercent:
+          s.attemptedQuestions > 0 ? Math.round((s.correctQuestions / s.attemptedQuestions) * 100) : 0,
+      }));
+
     const aptitudeProgressPercent =
       totalTopics > 0 ? Math.round((topicsCompleted / totalTopics) * 100) : Math.round(aptitudeAveragePercent);
     const codingProgressPercent = Math.round(codingSolvedRatio * 100);
@@ -586,6 +642,58 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
     ];
     const filledFields = profileChecks.filter(Boolean).length;
     const profileCompletionPercent = Math.round((filledFields / profileChecks.length) * 100);
+
+    // Honest Recommended Next Learning Activity derived from real student state
+    const pendingMission = todayMissionTaskRows.find((t) => t.status !== 'COMPLETED');
+    const solvedProblemSet = new Set(acceptedSubmissions.map((s) => s.problemId));
+    const nextUnsolvedProblem = codingProblemRows.find((p) => !solvedProblemSet.has(p.id));
+
+    const recommendedNextActivity = pendingMission
+      ? {
+          kind: 'MISSION' as const,
+          title: pendingMission.title,
+          subtitle: `${pendingMission.taskType.replace(/_/g, ' ')} · ${pendingMission.difficulty} · ${pendingMission.estimatedDurationMinutes}m · +${pendingMission.xpReward} XP`,
+          actionLabel: 'Start Mission',
+          topicId: pendingMission.topicId,
+          problemId: null,
+          targetNav: pendingMission.topicId ? 'aptitude' : 'missions',
+        }
+      : currentChapter
+        ? {
+            kind: 'APTITUDE' as const,
+            title: currentChapter.name,
+            subtitle: `${currentChapter.subjectName} · ${currentChapter.completionPercent}% complete`,
+            actionLabel: 'Continue Learning',
+            topicId: currentChapter.topicId,
+            problemId: null,
+            targetNav: 'aptitude',
+          }
+        : nextUnsolvedProblem
+          ? {
+              kind: 'CODING' as const,
+              title: nextUnsolvedProblem.title,
+              subtitle: `Coding Practice · ${nextUnsolvedProblem.difficulty}`,
+              actionLabel: 'Solve Problem',
+              topicId: null,
+              problemId: nextUnsolvedProblem.id,
+              targetNav: 'practice',
+            }
+          : null;
+
+    const placementPrepSummary = {
+      openDrivesCount: drives.length,
+      eligibleDrivesCount: drives.filter((d) => d.eligible).length,
+      appliedDrivesCount: drives.filter((d) => d.applicationStatus !== null).length,
+      nextDrive: drives[0]
+        ? {
+            id: drives[0].id,
+            companyName: drives[0].companyName,
+            roleTitle: drives[0].roleTitle,
+            eligible: drives[0].eligible,
+            applicationDeadline: drives[0].applicationDeadline,
+          }
+        : null,
+    };
 
     res.json({
       profile: profile
@@ -615,7 +723,10 @@ router.get('/dashboard', async (req: AuthRequest, res, next) => {
         accuracyPercent: aptitudeAccuracyPercent,
         averageCompletionPercent: Math.round(aptitudeAveragePercent),
         currentChapter,
+        subjectBreakdown,
       },
+      recommendedNextActivity,
+      placementPrepSummary,
       codingSummary: {
         solvedCount: solvedUniqueCount,
         totalProblems: codingProblemRows.length,

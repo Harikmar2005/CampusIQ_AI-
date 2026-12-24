@@ -20,20 +20,17 @@ describe('Dark Student Dashboard Overview', () => {
     );
   });
 
-  it('uses exact requested dark color palette tokens', () => {
+  it('uses exact requested CampusIQ AI dark navy color palette tokens', () => {
     const css = fs.readFileSync(path.resolve('src/index.css'), 'utf8');
     for (const token of [
-      '#070B18',
-      '#080D1B',
-      '#10182B',
-      '#151E35',
-      '#438BFF',
-      '#7857FF',
-      '#35C8F4',
-      '#36D399',
-      '#F5B85C',
-      '#F8FAFC',
-      '#94A3B8',
+      '#070D1B',
+      '#0B1224',
+      '#0A1020',
+      '#111C32',
+      '#398BFF',
+      '#35D5F2',
+      '#F5F7FF',
+      '#9AAAC4',
     ]) {
       expect(css).toContain(token);
     }
@@ -65,7 +62,8 @@ describe('Dark Student Dashboard Overview', () => {
       'utf8',
     );
     expect(shell).toContain("getItem(THEME_STORAGE_KEY) !== 'light'");
-    expect(shell).toContain('bg-[#080D1B]');
+    expect(shell).toContain('bg-[#0A1020]');
+    expect(shell).toContain('CampusIQ');
   });
 
   it('contains zero fake battery, CPU, RAM, or network telemetry in overview widgets', () => {

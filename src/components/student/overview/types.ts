@@ -28,6 +28,17 @@ export interface TodayMissionTask {
   progressCount: number;
 }
 
+export interface AptitudeSubjectProgress {
+  subjectId: string;
+  code: string;
+  name: string;
+  totalTopics: number;
+  completedTopics: number;
+  progressPercent: number;
+  attemptedQuestions: number;
+  accuracyPercent: number;
+}
+
 export interface AptitudeSummary {
   totalSubjects: number;
   totalTopics: number;
@@ -43,6 +54,30 @@ export interface AptitudeSummary {
     chapterNumber: number | null;
     completionPercent: number;
     lastSection: string;
+  } | null;
+  subjectBreakdown?: AptitudeSubjectProgress[];
+}
+
+export interface RecommendedNextActivity {
+  kind: 'MISSION' | 'APTITUDE' | 'CODING';
+  title: string;
+  subtitle: string;
+  actionLabel: string;
+  topicId: string | null;
+  problemId: string | null;
+  targetNav: string;
+}
+
+export interface PlacementPrepSummary {
+  openDrivesCount: number;
+  eligibleDrivesCount: number;
+  appliedDrivesCount: number;
+  nextDrive: {
+    id: string;
+    companyName: string;
+    roleTitle: string;
+    eligible: boolean;
+    applicationDeadline: string | null;
   } | null;
 }
 
@@ -94,6 +129,8 @@ export interface StudentDashboardData {
     topicsMastered: number;
   };
   aptitudeSummary?: AptitudeSummary;
+  recommendedNextActivity?: RecommendedNextActivity | null;
+  placementPrepSummary?: PlacementPrepSummary;
   codingSummary?: {
     solvedCount: number;
     totalProblems: number;

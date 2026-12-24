@@ -25,9 +25,9 @@ import { TopicLessonView } from '@/src/components/student/TopicLessonView';
 import { AcademicStatusCard } from '@/src/components/student/overview/AcademicStatusCard';
 import { AptitudeProgressCard } from '@/src/components/student/overview/AptitudeProgressCard';
 import { DailyTasksCard } from '@/src/components/student/overview/DailyTasksCard';
-import { PlacementReadinessCard } from '@/src/components/student/overview/PlacementReadinessCard';
+import { KpiRowCards } from '@/src/components/student/overview/KpiRowCards';
 import { ProductivityProgressCard } from '@/src/components/student/overview/ProductivityProgressCard';
-import { QuickShortcutsCard } from '@/src/components/student/overview/QuickShortcutsCard';
+import { RecommendedNextCard } from '@/src/components/student/overview/RecommendedNextCard';
 import { StudyFocusTimerCard } from '@/src/components/student/overview/StudyFocusTimerCard';
 import { UpcomingEventsCard } from '@/src/components/student/overview/UpcomingEventsCard';
 import { WeeklyActivityCard } from '@/src/components/student/overview/WeeklyActivityCard';
@@ -51,7 +51,7 @@ const navItems: NavItem[] = [
 ];
 
 export function StudentDashboard() {
-  const { user } = useAuth();
+  const { user, college } = useAuth();
   const [activeNav, setActiveNav] = useState('overview');
   const [previousNav, setPreviousNav] = useState('overview');
   const [streakModalOpen, setStreakModalOpen] = useState(false);
@@ -346,9 +346,10 @@ export function StudentDashboard() {
 
           {activeNav === 'overview' && (
             <div className="space-y-4">
-              {/* Row 1: Welcome Hero Banner */}
+              {/* Row 1: Personalized Welcome Banner */}
               <WelcomeBannerCard
                 studentName={user?.fullName ?? 'Student'}
+                collegeName={college?.name}
                 profile={data.profile}
                 gamification={data.gamificationSummary}
                 readinessScore={data.readiness.overallScore}
@@ -356,19 +357,19 @@ export function StudentDashboard() {
                 onOpenStreak={() => handleOpenStreak('modal')}
               />
 
-              {/* Row 2: Top 2-Column Grid — Placement Readiness & Focus Timer */}
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <PlacementReadinessCard
-                  readiness={data.readiness}
-                  trend={data.readinessTrend ?? []}
-                />
-                <StudyFocusTimerCard
-                  focusSummary={data.focusSummary}
-                  onSessionSaved={handleFocusSessionSaved}
-                />
-              </div>
+              {/* Row 2: 4 Compact Key Performance Cards */}
+              <KpiRowCards
+                readinessScore={data.readiness.overallScore}
+                readinessTier={data.readiness.tier}
+                aptitudeSummary={data.aptitudeSummary}
+                codingSummary={data.codingSummary}
+                streakDays={data.gamificationSummary?.currentDailyStreak ?? 0}
+                onOpenAptitude={() => handleSelectNav('aptitude')}
+                onOpenCoding={() => handleSelectNav('practice')}
+                onOpenStreak={() => handleOpenStreak('modal')}
+              />
 
-              {/* Row 3: Productivity Progress Ring & Daily Study Tasks */}
+              {/* Row 3: Productivity & Learning Progress (Left) + Daily Study Tasks (Right) */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="lg:col-span-7">
                   <ProductivityProgressCard
@@ -398,12 +399,12 @@ export function StudentDashboard() {
                 </div>
               </div>
 
-              {/* Row 4: Weekly Study Activity & Aptitude Preparation */}
+              {/* Row 4: Weekly Study Activity (Left) + Aptitude Preparation with 6 Subjects (Right) */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                <div className="lg:col-span-7">
+                <div className="lg:col-span-6">
                   <WeeklyActivityCard weeklyActivity={data.weeklyActivity ?? []} />
                 </div>
-                <div className="lg:col-span-5">
+                <div className="lg:col-span-6">
                   <AptitudeProgressCard
                     summary={data.aptitudeSummary}
                     onContinueChapter={(topicId, lastSection) =>
@@ -414,7 +415,7 @@ export function StudentDashboard() {
                 </div>
               </div>
 
-              {/* Row 5: Upcoming Events + Academic Status & Quick Shortcuts */}
+              {/* Row 5: Upcoming Assessments & Notifications + Recommended Next & Placement Prep */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="lg:col-span-6">
                   <UpcomingEventsCard
@@ -425,23 +426,35 @@ export function StudentDashboard() {
                     onOpenPractice={() => handleSelectNav('practice')}
                   />
                 </div>
-                <div className="space-y-4 lg:col-span-6">
-                  <AcademicStatusCard status={data.academicStatus} />
-                  <QuickShortcutsCard
-                    onContinueAptitude={() => {
-                      const ch = data.aptitudeSummary?.currentChapter;
-                      if (ch) {
-                        handleOpenTopic(ch.topicId, ch.lastSection);
+                <div className="lg:col-span-6">
+                  <RecommendedNextCard
+                    recommended={data.recommendedNextActivity}
+                    placementPrep={data.placementPrepSummary}
+                    onStartRecommended={(activity) => {
+                      if (activity.problemId) {
+                        setSelectedProblemId(activity.problemId);
+                        setActiveNav('practice');
+                      } else if (activity.topicId) {
+                        handleOpenTopic(activity.topicId);
                       } else {
-                        handleSelectNav('aptitude');
+                        handleSelectNav(activity.targetNav);
                       }
                     }}
-                    onStartMission={() => handleSelectNav('missions')}
-                    onOpenRevision={() => handleSelectNav('revision')}
-                    onPracticeCoding={() => handleSelectNav('practice')}
-                    onTakeMock={() => handleSelectNav('practice')}
-                    onAskTutor={() => handleSelectNav('ai-tutor')}
+                    onOpenDrives={() => handleSelectNav('drives')}
                   />
+                </div>
+              </div>
+
+              {/* Row 6: Focus Timer + Academic Status (balanced 2-col) */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <StudyFocusTimerCard
+                    focusSummary={data.focusSummary}
+                    onSessionSaved={handleFocusSessionSaved}
+                  />
+                </div>
+                <div className="lg:col-span-6">
+                  <AcademicStatusCard status={data.academicStatus} />
                 </div>
               </div>
             </div>

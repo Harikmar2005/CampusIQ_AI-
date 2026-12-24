@@ -39,7 +39,7 @@ export function ProductivityProgressCard({
       detail: aptitudeSummary
         ? `${aptitudeSummary.topicsCompleted}/${aptitudeSummary.totalTopics} chapters`
         : 'From topic progress',
-      color: 'bg-[#438BFF]',
+      color: 'bg-[#398BFF]',
     },
     {
       label: 'Coding Progress',
@@ -47,7 +47,7 @@ export function ProductivityProgressCard({
       detail: codingSummary
         ? `${codingSummary.solvedCount}/${codingSummary.totalProblems} solved`
         : 'Accepted submissions',
-      color: 'bg-[#7857FF]',
+      color: 'bg-[#35D5F2]',
     },
     {
       label: 'Assessments',
@@ -55,13 +55,13 @@ export function ProductivityProgressCard({
       detail: assessmentSummary
         ? `${assessmentSummary.attemptedCount}/${assessmentSummary.publishedCount} attempted`
         : 'Cohort evaluations',
-      color: 'bg-[#35C8F4]',
+      color: 'bg-[#60A5FA]',
     },
     {
       label: 'Assigned Tasks',
       percent: taskRatioPercent,
       detail: `${tasksCompleted}/${tasksTotal} completed`,
-      color: 'bg-[#36D399]',
+      color: 'bg-[#34D399]',
     },
   ];
 
@@ -92,8 +92,8 @@ export function ProductivityProgressCard({
           >
             <defs>
               <linearGradient id="productivityRingGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#438BFF" />
-                <stop offset="100%" stopColor="#7857FF" />
+                <stop offset="0%" stopColor="#398BFF" />
+                <stop offset="100%" stopColor="#35D5F2" />
               </linearGradient>
             </defs>
             <circle
@@ -102,7 +102,7 @@ export function ProductivityProgressCard({
               r={radius}
               fill="none"
               strokeWidth="12"
-              className="stroke-slate-100 dark:stroke-[#151E35]"
+              className="stroke-slate-100 dark:stroke-[#0D1628]"
             />
             <circle
               cx="79"

@@ -44,7 +44,7 @@ export function WeeklyActivityCard({ weeklyActivity }: WeeklyActivityCardProps) 
         </div>
 
         <div
-          className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-[rgba(148,163,184,0.14)] dark:bg-[#151E35]"
+          className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-[rgba(154,170,196,0.14)] dark:bg-[#0D1628]"
           role="tablist"
           aria-label="Weekly activity metric selector"
         >
@@ -59,8 +59,8 @@ export function WeeklyActivityCard({ weeklyActivity }: WeeklyActivityCardProps) 
                 onClick={() => setMetric(key)}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-gradient-to-r dark:from-[#438BFF] dark:to-[#7857FF] dark:text-white'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]'
+                    ? 'bg-white text-slate-900 shadow-xs dark:bg-gradient-to-r dark:from-[#398BFF] dark:to-[#35D5F2] dark:text-[#070D1B] dark:font-semibold'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-[#9AAAC4] dark:hover:text-[#F5F7FF]'
                 }`}
               >
                 {METRIC_META[key].label}
@@ -86,25 +86,25 @@ export function WeeklyActivityCard({ weeklyActivity }: WeeklyActivityCardProps) 
                   onMouseLeave={() => setHoveredIdx(null)}
                 >
                   {isHovered && (
-                    <div className="pointer-events-none absolute -top-2 z-10 whitespace-nowrap rounded-md border border-[rgba(148,163,184,0.2)] bg-[#080D1B] px-2 py-1 text-[11px] font-mono text-[#F8FAFC] shadow-lg tabular-nums">
+                    <div className="pointer-events-none absolute -top-2 z-10 whitespace-nowrap rounded-md border border-[rgba(154,170,196,0.2)] bg-[#0A1020] px-2 py-1 text-[11px] font-mono text-[#F5F7FF] shadow-lg tabular-nums">
                       {item.day}: {val}
                       {meta.shortUnit ? meta.shortUnit : ` ${meta.unit}`}
                     </div>
                   )}
-                  <span className="font-mono text-[10px] text-slate-400 dark:text-[#94A3B8] tabular-nums">
+                  <span className="font-mono text-[10px] text-slate-400 dark:text-[#9AAAC4] tabular-nums">
                     {val > 0 ? `${val}${meta.shortUnit}` : '–'}
                   </span>
-                  <div className="flex h-[126px] w-full max-w-[38px] items-end rounded-t-lg bg-slate-100/70 dark:bg-[#151E35]/60">
+                  <div className="flex h-[126px] w-full max-w-[38px] items-end rounded-t-lg bg-slate-100/70 dark:bg-[#0D1628]/70">
                     <div
                       className={`w-full rounded-t-lg transition-all duration-300 ${
                         val > 0
-                          ? 'bg-gradient-to-t from-[#438BFF] to-[#35C8F4] dash-bar-glow'
-                          : 'bg-slate-200/80 dark:bg-[#1e2a45]'
+                          ? 'bg-gradient-to-t from-[#398BFF] to-[#35D5F2] dash-bar-glow'
+                          : 'bg-slate-200/80 dark:bg-[#1a2842]'
                       }`}
                       style={{ height: `${pct}%` }}
                     />
                   </div>
-                  <span className="text-[11px] font-medium text-slate-500 dark:text-[#94A3B8]">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-[#9AAAC4]">
                     {item.day}
                   </span>
                 </div>
