@@ -107,10 +107,10 @@ export function StudyFocusTimerCard({ focusSummary, onSessionSaved }: StudyFocus
             <Timer className="h-4.5 w-4.5" />
           </span>
           <div>
-            <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-[#F8FAFC]">
+            <h2 className="type-card-title text-slate-900 dark:text-[#F5F7FF]">
               Study Focus Timer
             </h2>
-            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+            <p className="type-body-sm text-slate-500 dark:text-[#9AAAC4]">
               Pomodoro sessions saved to your record
             </p>
           </div>
@@ -181,10 +181,10 @@ export function StudyFocusTimerCard({ focusSummary, onSessionSaved }: StudyFocus
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="font-mono text-3xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC] tabular-nums">
+            <span className="type-kpi text-slate-900 dark:text-[#F5F7FF]">
               {mm}:{ss}
             </span>
-            <span className="mt-0.5 text-[11px] font-medium text-[#35C8F4]">
+            <span className="mt-1 type-caption font-medium text-[#35D5F2]">
               {saving ? 'Saving...' : MODE_CONFIG[mode].label}
             </span>
           </div>

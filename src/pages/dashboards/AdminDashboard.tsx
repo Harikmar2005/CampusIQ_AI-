@@ -185,11 +185,11 @@ export function AdminDashboard() {
         </Card>
       ) : data ? (
         <div className="space-y-5">
-          <div className="border-b border-slate-200 pb-4">
-            <p className="text-xs font-medium text-indigo-700">
+          <div className="border-b border-slate-200 dark:border-[rgba(154,170,196,0.14)] pb-4">
+            <p className="type-label text-indigo-700 dark:text-[#35D5F2]">
               Platform Governance · Multi-Tenant Control Plane
             </p>
-            <h1 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="mt-1 type-h1 text-slate-900 dark:text-[#F5F7FF]">
               Platform Tenants, RBAC &amp; Integration Readiness
             </h1>
           </div>
@@ -199,45 +199,45 @@ export function AdminDashboard() {
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Card>
                   <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                    <CardDescription className="text-xs">Onboarded Colleges</CardDescription>
-                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                    <CardDescription className="type-label">Onboarded Colleges</CardDescription>
+                    <CardTitle className="mt-1 type-kpi">
                       {data.metrics.collegeCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                     Active tenant partitions
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                    <CardDescription className="text-xs">Platform Users</CardDescription>
-                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                    <CardDescription className="type-label">Platform Users</CardDescription>
+                    <CardTitle className="mt-1 type-kpi">
                       {data.metrics.userCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                     Verified Firebase identities
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                    <CardDescription className="text-xs">Question Bank Items</CardDescription>
-                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                    <CardDescription className="type-label">Question Bank Items</CardDescription>
+                    <CardTitle className="mt-1 type-kpi">
                       {data.metrics.questionBankCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                     Verified aptitude catalog
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                    <CardDescription className="text-xs">Active Drives</CardDescription>
-                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                    <CardDescription className="type-label">Active Drives</CardDescription>
+                    <CardTitle className="mt-1 type-kpi">
                       {data.metrics.activeDriveCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                     Across all college tenants
                   </CardContent>
                 </Card>

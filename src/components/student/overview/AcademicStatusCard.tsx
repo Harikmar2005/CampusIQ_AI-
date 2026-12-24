@@ -42,10 +42,10 @@ export function AcademicStatusCard({ status }: AcademicStatusCardProps) {
             <ShieldCheck className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F8FAFC]">
+            <h2 className="type-card-title text-slate-900 dark:text-[#F5F7FF]">
               Academic Status
             </h2>
-            <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+            <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">
               {status?.profileVerified
                 ? 'Academic profile verified'
                 : 'Complete your academic profile'}
@@ -64,11 +64,11 @@ export function AcademicStatusCard({ status }: AcademicStatusCardProps) {
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {rows.map((row) => (
           <div key={row.label} className="space-y-1.5">
-            <div className="flex items-baseline justify-between gap-2 text-xs">
-              <span className="truncate font-medium text-slate-700 dark:text-[#F8FAFC]">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="truncate type-label text-slate-700 dark:text-[#F5F7FF]">
                 {row.label}
               </span>
-              <span className="font-mono font-semibold text-slate-900 dark:text-[#F8FAFC] tabular-nums">
+              <span className="font-mono text-[13px] font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
                 {row.percent}%
               </span>
             </div>
@@ -78,7 +78,7 @@ export function AcademicStatusCard({ status }: AcademicStatusCardProps) {
                 style={{ width: `${Math.min(100, Math.max(0, row.percent))}%` }}
               />
             </div>
-            <p className="text-[10px] text-slate-500 dark:text-[#94A3B8]">{row.note}</p>
+            <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">{row.note}</p>
           </div>
         ))}
       </div>

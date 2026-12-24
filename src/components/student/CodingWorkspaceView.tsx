@@ -368,33 +368,33 @@ export function CodingWorkspaceView({
           <div className="flex-1 overflow-y-auto p-4 text-sm text-slate-800 space-y-4">
             {leftTab === 'problem' ? (
               <>
-                <div className="max-w-[70ch] whitespace-pre-line leading-relaxed text-[13px] sm:text-sm text-slate-700">
+                <div className="max-w-[70ch] whitespace-pre-line text-sm leading-relaxed text-slate-700">
                   {problem.statement}
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <h3 className="type-label font-semibold text-slate-600">
                     Constraints
                   </h3>
-                  <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs text-slate-800">
+                  <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800">
                     {problem.constraints}
                   </pre>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                   <div>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="type-label font-semibold text-slate-600">
                       Sample Input
                     </h3>
-                    <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-2.5 font-mono text-xs text-slate-100">
+                    <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-2.5 font-mono text-xs leading-relaxed text-slate-100">
                       {problem.sampleInput}
                     </pre>
                   </div>
                   <div>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="type-label font-semibold text-slate-600">
                       Sample Output
                     </h3>
-                    <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-2.5 font-mono text-xs text-emerald-300">
+                    <pre className="mt-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-950 p-2.5 font-mono text-xs leading-relaxed text-emerald-300">
                       {problem.sampleOutput}
                     </pre>
                   </div>
@@ -402,7 +402,7 @@ export function CodingWorkspaceView({
 
                 {sampleCases.length > 0 && (
                   <div className="space-y-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="type-label font-semibold text-slate-600">
                       Public Test Cases ({sampleCases.length})
                     </h3>
                     {sampleCases.map((tc, idx) => (
@@ -410,21 +410,21 @@ export function CodingWorkspaceView({
                         key={tc.id}
                         className="rounded-lg border border-slate-200 bg-slate-50/60 p-2.5 text-xs"
                       >
-                        <p className="font-semibold text-slate-700">Case {idx + 1}</p>
+                        <p className="type-label font-semibold text-slate-700">Case {idx + 1}</p>
                         <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div className="min-w-0">
-                            <span className="text-[10px] font-semibold uppercase text-slate-500">
+                            <span className="type-label text-slate-500">
                               Input
                             </span>
-                            <pre className="mt-0.5 overflow-x-auto rounded bg-white p-1.5 font-mono text-[11px] text-slate-800 border border-slate-200">
+                            <pre className="mt-0.5 overflow-x-auto rounded bg-white p-1.5 font-mono text-xs text-slate-800 border border-slate-200">
                               {tc.inputData}
                             </pre>
                           </div>
                           <div className="min-w-0">
-                            <span className="text-[10px] font-semibold uppercase text-slate-500">
+                            <span className="type-label text-slate-500">
                               Expected
                             </span>
-                            <pre className="mt-0.5 overflow-x-auto rounded bg-white p-1.5 font-mono text-[11px] text-slate-800 border border-slate-200">
+                            <pre className="mt-0.5 overflow-x-auto rounded bg-white p-1.5 font-mono text-xs text-slate-800 border border-slate-200">
                               {tc.expectedOutput}
                             </pre>
                           </div>
@@ -549,7 +549,7 @@ export function CodingWorkspaceView({
               onChange={(e) => handleCodeChange(e.target.value)}
               spellCheck={false}
               aria-label="Source code editor"
-              className="h-full w-full flex-1 resize-none overflow-auto bg-slate-950 p-3.5 font-mono text-[12.5px] leading-relaxed text-slate-100 placeholder:text-slate-500 focus:outline-none"
+              className="h-full w-full flex-1 resize-none overflow-auto bg-slate-950 p-3.5 type-code text-slate-100 placeholder:text-slate-500 focus:outline-none"
             />
           </div>
 

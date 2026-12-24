@@ -290,7 +290,7 @@ export function AptitudeLibraryView({
                 <p className={`text-xs font-bold tracking-wider uppercase ${selectedBookDef.accent.ink}`}>
                   {selectedBookDef.bookNumber} · {selectedBookDef.volumeLabel}
                 </p>
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                <h1 className="type-h1 text-slate-900 dark:text-slate-50">
                   {selectedBookDef.title}
                 </h1>
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-[68ch]">
@@ -393,7 +393,7 @@ export function AptitudeLibraryView({
               <section key={`${unit.unitNumber}-${unit.unitTitle}`} className="space-y-2.5">
                 <div className="border-b border-stone-300/80 dark:border-slate-800 pb-2">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                    <h2 className="type-h3 text-slate-900 dark:text-slate-100">
                       {unit.unitTitle}
                     </h2>
                     {unit.isCrossReference && (
@@ -441,7 +441,7 @@ export function AptitudeLibraryView({
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                              <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 group-hover:underline">
+                              <h3 className="type-h4 text-slate-900 dark:text-slate-100 group-hover:underline">
                                 {ch.name}
                               </h3>
                               <span className={`text-[11px] font-medium ${diff.text}`}>
@@ -543,7 +543,7 @@ export function AptitudeLibraryView({
           <p className="text-xs font-bold tracking-wider uppercase text-slate-500 dark:text-slate-400">
             Structured Self-Study Series · Original Editions
           </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+          <h1 className="mt-1 type-h1 text-slate-900 dark:text-slate-50">
             Aptitude Textbook Library
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 max-w-[66ch]">
@@ -645,7 +645,7 @@ export function AptitudeLibraryView({
                       {primaryBook.editionLabel}
                     </span>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                  <h2 className="type-h2 text-slate-900 dark:text-slate-50">
                     {primaryBook.title}
                   </h2>
                   <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-[65ch]">
@@ -739,7 +739,7 @@ export function AptitudeLibraryView({
                           {book.chapterCount} chapters
                         </span>
                       </div>
-                      <h3 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                      <h3 className="type-h3 text-slate-900 dark:text-slate-50">
                         {book.title}
                       </h3>
                       <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">

@@ -20,14 +20,14 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn('text-sm sm:text-[15px] font-semibold leading-snug tracking-tight text-slate-900 dark:text-[#F5F7FF]', className)}
+      className={cn('type-card-title text-slate-900 dark:text-[#F5F7FF]', className)}
       {...props}
     />
   );
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-xs sm:text-[13px] leading-snug text-slate-500 dark:text-[#9AAAC4]', className)} {...props} />;
+  return <p className={cn('type-body-sm text-slate-500 dark:text-[#9AAAC4]', className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

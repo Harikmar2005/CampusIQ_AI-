@@ -207,11 +207,11 @@ export function PlacementDashboard() {
         </Card>
       ) : data ? (
         <div className="space-y-5">
-          <div className="border-b border-slate-200 pb-4">
-            <p className="text-xs font-medium text-indigo-700">
+          <div className="border-b border-slate-200 dark:border-[rgba(154,170,196,0.14)] pb-4">
+            <p className="type-label text-indigo-700 dark:text-[#35D5F2]">
               {data.college?.name} · {data.college?.code}
             </p>
-            <h1 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="mt-1 type-h1 text-slate-900 dark:text-[#F5F7FF]">
               Campus Placement &amp; Recruitment Operations
             </h1>
           </div>
@@ -221,45 +221,45 @@ export function PlacementDashboard() {
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Card>
                   <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                    <CardDescription className="text-xs">Registered Students</CardDescription>
-                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                    <CardDescription className="type-label">Registered Students</CardDescription>
+                    <CardTitle className="mt-1 type-kpi">
                       {data.metrics.studentCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                     Across {data.metrics.batchCount} active batches
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                    <CardDescription className="text-xs">Open Drives</CardDescription>
-                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                    <CardDescription className="type-label">Open Drives</CardDescription>
+                    <CardTitle className="mt-1 type-kpi">
                       {data.metrics.activeDriveCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                     Accepting eligible applications
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                    <CardDescription className="text-xs">Drive Applications</CardDescription>
-                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                    <CardDescription className="type-label">Drive Applications</CardDescription>
+                    <CardTitle className="mt-1 type-kpi">
                       {data.metrics.applicationCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                     Total verified submissions
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                    <CardDescription className="text-xs">College Assessments</CardDescription>
-                    <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                    <CardDescription className="type-label">College Assessments</CardDescription>
+                    <CardTitle className="mt-1 type-kpi">
                       {data.metrics.assessmentCount}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                  <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                     Active cohort evaluations
                   </CardContent>
                 </Card>

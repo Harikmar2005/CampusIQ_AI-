@@ -119,7 +119,7 @@ export function DashboardShell({
             <div className="flex min-w-0 items-center gap-2.5">
               <BrandMark />
               <div className="min-w-0">
-                <span className="block font-['Plus_Jakarta_Sans'] text-[15px] font-bold tracking-tight text-[#F5F7FF] whitespace-nowrap">
+                <span className="block font-display text-[15px] font-bold tracking-[-0.015em] text-[#F5F7FF] whitespace-nowrap">
                   CampusIQ <span className="text-[#35D5F2]">AI</span>
                 </span>
               </div>
@@ -153,12 +153,12 @@ export function DashboardShell({
         {/* Workspace / Tenant Context */}
         {!isDesktopCollapsed && (
           <div className="shrink-0 border-b border-[rgba(148,163,184,0.12)] px-4 py-3">
-            <p className="truncate text-[11px] font-medium text-[#35C8F4]">{roleLabel}</p>
-            <p className="mt-0.5 truncate text-xs font-semibold text-[#F8FAFC]">
+            <p className="truncate type-caption font-medium text-[#35D5F2]">{roleLabel}</p>
+            <p className="mt-0.5 truncate type-label font-semibold text-[#F5F7FF]">
               {college ? college.name : 'Platform Administration'}
             </p>
             {college && (
-              <p className="mt-0.5 truncate text-[11px] text-[#94A3B8] tabular-nums">
+              <p className="mt-0.5 truncate type-caption text-[#9AAAC4] tabular-nums">
                 {college.code} · {college.city}
               </p>
             )}
@@ -188,7 +188,7 @@ export function DashboardShell({
                   setMobileMenuOpen(false);
                 }}
                 className={cn(
-                  'relative flex w-full items-center rounded-xl text-sm font-medium transition-all duration-150 whitespace-nowrap cursor-pointer min-h-[40px]',
+                  'relative flex w-full items-center rounded-xl type-nav transition-all duration-150 whitespace-nowrap cursor-pointer min-h-[40px]',
                   isMobileDrawer && 'min-h-[44px]',
                   isDesktopCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3 text-left',
                   active
@@ -208,7 +208,7 @@ export function DashboardShell({
                     active ? 'text-[#35D5F2]' : 'text-[#9AAAC4]',
                   )}
                 />
-                {!isDesktopCollapsed && <span className="truncate text-[13px]">{item.label}</span>}
+                {!isDesktopCollapsed && <span className="truncate">{item.label}</span>}
               </button>
             );
           })}
@@ -335,14 +335,14 @@ export function DashboardShell({
               <Menu className="h-4 w-4" />
             </Button>
 
-            <div className="flex min-w-0 items-center gap-1.5 text-sm">
-              <span className="hidden truncate text-slate-500 dark:text-[#94A3B8] sm:inline">
+            <div className="flex min-w-0 items-center gap-1.5 type-nav">
+              <span className="hidden truncate text-slate-500 dark:text-[#9AAAC4] sm:inline">
                 {roleLabel}
               </span>
               <span className="hidden text-slate-300 dark:text-slate-600 sm:inline" aria-hidden="true">
                 /
               </span>
-              <span className="truncate font-semibold text-slate-900 dark:text-[#F8FAFC]">
+              <span className="truncate font-semibold text-slate-900 dark:text-[#F5F7FF]">
                 {activeNavLabel}
               </span>
             </div>

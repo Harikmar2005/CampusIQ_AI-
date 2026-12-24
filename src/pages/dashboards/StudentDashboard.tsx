@@ -267,14 +267,14 @@ export function StudentDashboard() {
             !(activeNav === 'practice' && selectedProblemId) && (
             <div className="flex flex-col justify-between gap-3 border-b border-slate-200 pb-4 dark:border-[rgba(148,163,184,0.15)] sm:flex-row sm:items-end">
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-indigo-700 dark:text-[#35C8F4]">
+                <p className="truncate type-label text-indigo-700 dark:text-[#35D5F2]">
                   {data.profile?.departmentName || 'Engineering Cohort'} ·{' '}
                   {data.profile?.batchName || 'Unassigned Batch'}
                 </p>
-                <h1 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-[#F8FAFC]">
+                <h1 className="mt-1 type-h1 text-slate-900 dark:text-[#F5F7FF]">
                   Placement Readiness &amp; Preparation
                 </h1>
-                <p className="mt-0.5 text-xs sm:text-sm text-slate-500 dark:text-[#94A3B8] tabular-nums">
+                <p className="mt-1 type-body-sm text-slate-500 dark:text-[#9AAAC4] tabular-nums">
                   Roll {data.profile?.rollNumber || 'N/A'} · CGPA {data.profile?.cgpa || '0.00'} ·
                   Target {data.profile?.targetRole || 'Software Engineer'}
                   {data.gamificationSummary && (
@@ -287,11 +287,11 @@ export function StudentDashboard() {
                 </p>
               </div>
               <div className="text-left sm:text-right shrink-0">
-                <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#94A3B8]">Readiness Index</p>
-                <p className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F8FAFC] tabular-nums leading-tight">
+                <p className="type-label text-slate-500 dark:text-[#9AAAC4]">Readiness Index</p>
+                <p className="mt-0.5 type-kpi text-slate-900 dark:text-[#F5F7FF]">
                   {data.readiness.overallScore}%
                 </p>
-                <p className="text-xs font-medium text-indigo-700 dark:text-[#35C8F4]">
+                <p className="mt-0.5 type-caption font-medium text-indigo-700 dark:text-[#35D5F2]">
                   {data.readiness.tier.replace(/_/g, ' ')}
                 </p>
               </div>

@@ -345,7 +345,7 @@ export function MissionCentreView({
               <Target className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
               <span className="truncate">Daily Completion</span>
             </CardDescription>
-            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+            <CardTitle className="mt-1 type-kpi">
               {dailyMission.completionPercent}%
             </CardTitle>
           </CardHeader>
@@ -376,11 +376,11 @@ export function MissionCentreView({
                   <Flame className="h-3.5 w-3.5 shrink-0 text-[#35C8F4]" />
                   <span className="truncate">Active Streaks</span>
                 </span>
-                <span className="text-[10px] font-medium text-[#438BFF] group-hover:text-[#35C8F4] shrink-0">
+                <span className="type-caption font-medium text-[#438BFF] group-hover:text-[#35C8F4] shrink-0">
                   View
                 </span>
               </CardDescription>
-              <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+              <CardTitle className="mt-1 type-kpi">
                 {gamification.streaks.currentDailyStreak}d · {gamification.streaks.currentWeeklyStreak}w
               </CardTitle>
             </CardHeader>
@@ -397,7 +397,7 @@ export function MissionCentreView({
               <Zap className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
               <span className="truncate">Level &amp; Total XP</span>
             </CardDescription>
-            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+            <CardTitle className="mt-1 type-kpi">
               L{gamification.xp.level} · {gamification.xp.totalXp} XP
             </CardTitle>
           </CardHeader>
@@ -421,7 +421,7 @@ export function MissionCentreView({
               <Calendar className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               <span className="truncate">Monthly ({gamification.monthlyStats.month})</span>
             </CardDescription>
-            <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+            <CardTitle className="mt-1 type-kpi">
               {gamification.monthlyStats.monthlyXp} XP
             </CardTitle>
           </CardHeader>

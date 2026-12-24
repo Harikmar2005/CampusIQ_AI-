@@ -289,7 +289,7 @@ export function ExerciseQuestionCard({
       </div>
 
       <div className="p-4 sm:p-5 space-y-4">
-        <p className="text-sm sm:text-[15px] leading-relaxed text-slate-900 dark:text-slate-100 max-w-[72ch]">
+        <p className="type-question text-slate-900 dark:text-slate-100 max-w-[72ch]">
           {question.prompt}
         </p>
 
@@ -356,12 +356,12 @@ export function ExerciseQuestionCard({
                   type="button"
                   disabled={feedback?.mode === 'SUBMITTED'}
                   onClick={() => setSelectedOptionId(opt.id)}
-                  className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left text-xs sm:text-sm transition-colors cursor-pointer disabled:cursor-default ${styleClass}`}
+                  className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left text-[13px] sm:text-sm leading-snug transition-colors cursor-pointer disabled:cursor-default ${styleClass}`}
                 >
                   <span className="font-mono text-xs font-bold pt-0.5 shrink-0">
                     ({opt.label})
                   </span>
-                  <span className="leading-snug">{opt.optionText}</span>
+                  <span className="leading-relaxed">{opt.optionText}</span>
                 </button>
               );
             })}
@@ -455,11 +455,11 @@ export function ExerciseQuestionCard({
                 </p>
               )}
 
-              <div className="pt-1 text-slate-800 dark:text-slate-200 leading-relaxed max-w-[70ch]">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <div className="pt-1 text-slate-800 dark:text-slate-200 max-w-[70ch]">
+                <p className="type-eyebrow text-slate-500 dark:text-slate-400">
                   Step-by-Step Solution
                 </p>
-                <p className="mt-1">{feedback.explanation}</p>
+                <p className="mt-1 type-explanation">{feedback.explanation}</p>
               </div>
 
               {(feedback.formulaUsed || feedback.shortcutTip) && (

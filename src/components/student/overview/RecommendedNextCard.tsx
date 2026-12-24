@@ -25,10 +25,10 @@ export function RecommendedNextCard({
             <Compass className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F5F7FF]">
+            <h2 className="type-card-title text-slate-900 dark:text-[#F5F7FF]">
               Recommended Next Activity
             </h2>
-            <p className="text-[11px] text-slate-500 dark:text-[#9AAAC4]">
+            <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">
               Personalized from your current progress
             </p>
           </div>
@@ -69,10 +69,10 @@ export function RecommendedNextCard({
               <Briefcase className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F5F7FF]">
+              <h2 className="type-card-title text-slate-900 dark:text-[#F5F7FF]">
                 Placement Preparation
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-[#9AAAC4]">
+              <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">
                 Campus drives &amp; eligibility snapshot
               </p>
             </div>
@@ -89,20 +89,20 @@ export function RecommendedNextCard({
 
         <div className="mt-3.5 grid grid-cols-3 gap-2">
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-[rgba(154,170,196,0.12)] dark:bg-[#0D1628]/75">
-            <p className="text-[10px] text-slate-500 dark:text-[#9AAAC4]">Open</p>
-            <p className="mt-0.5 font-mono text-base font-bold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+            <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">Open</p>
+            <p className="mt-0.5 font-mono text-lg font-bold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
               {placementPrep?.openDrivesCount ?? 0}
             </p>
           </div>
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-[rgba(154,170,196,0.12)] dark:bg-[#0D1628]/75">
-            <p className="text-[10px] text-slate-500 dark:text-[#9AAAC4]">Eligible</p>
-            <p className="mt-0.5 font-mono text-base font-bold text-[#34D399] tabular-nums">
+            <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">Eligible</p>
+            <p className="mt-0.5 font-mono text-lg font-bold text-[#34D399] tabular-nums">
               {placementPrep?.eligibleDrivesCount ?? 0}
             </p>
           </div>
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 dark:border-[rgba(154,170,196,0.12)] dark:bg-[#0D1628]/75">
-            <p className="text-[10px] text-slate-500 dark:text-[#9AAAC4]">Applied</p>
-            <p className="mt-0.5 font-mono text-base font-bold text-[#35D5F2] tabular-nums">
+            <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">Applied</p>
+            <p className="mt-0.5 font-mono text-lg font-bold text-[#35D5F2] tabular-nums">
               {placementPrep?.appliedDrivesCount ?? 0}
             </p>
           </div>

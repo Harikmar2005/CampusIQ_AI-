@@ -166,9 +166,9 @@ export function PlacementReadinessCard({ readiness, trend }: PlacementReadinessC
         {weightRows.map((row) => (
           <div key={row.label} className="min-w-0 space-y-1">
             <p className="truncate text-[11px] text-slate-500 dark:text-[#94A3B8]">{row.label}</p>
-            <p className="font-mono text-xs font-semibold text-slate-900 dark:text-[#F8FAFC] tabular-nums">
+            <p className="font-mono text-xs font-semibold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
               {row.value}
-              <span className="text-[10px] font-normal text-slate-400 dark:text-[#94A3B8]">
+              <span className="type-caption font-normal text-slate-400 dark:text-[#9AAAC4]">
                 /{row.max}
               </span>
             </p>

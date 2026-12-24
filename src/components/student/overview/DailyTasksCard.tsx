@@ -39,10 +39,10 @@ export function DailyTasksCard({
             <ListChecks className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-[#F5F7FF]">
+            <h2 className="type-card-title text-slate-900 dark:text-[#F5F7FF]">
               Daily Study Tasks
             </h2>
-            <p className="text-xs text-slate-500 dark:text-[#9AAAC4] tabular-nums">
+            <p className="type-body-sm text-slate-500 dark:text-[#9AAAC4] tabular-nums">
               {completedCount}/{totalCount} completed today
             </p>
           </div>
@@ -90,7 +90,7 @@ export function DailyTasksCard({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <p
-                        className={`truncate text-xs font-medium ${
+                        className={`truncate text-[13px] font-medium leading-snug ${
                           done
                             ? 'text-slate-400 line-through dark:text-[#9AAAC4]/60'
                             : 'text-slate-900 dark:text-[#F5F7FF]'
@@ -98,17 +98,17 @@ export function DailyTasksCard({
                       >
                         {task.title}
                       </p>
-                      <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[10px] font-semibold text-[#35D5F2] tabular-nums">
-                        <Zap className="h-2.5 w-2.5" />+{task.xpReward} XP
+                      <span className="inline-flex shrink-0 items-center gap-0.5 font-mono type-caption font-semibold text-[#35D5F2] tabular-nums">
+                        <Zap className="h-3 w-3" />+{task.xpReward} XP
                       </span>
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 dark:text-[#9AAAC4] tabular-nums">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 type-caption text-slate-500 dark:text-[#9AAAC4] tabular-nums">
                       <span>{task.taskType.replace(/_/g, ' ')}</span>
                       <span aria-hidden="true">·</span>
                       <span className={diff.color}>{diff.label}</span>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex items-center gap-0.5">
-                        <Clock className="h-2.5 w-2.5" />
+                        <Clock className="h-3 w-3" />
                         {task.estimatedDurationMinutes}m
                       </span>
                     </div>
@@ -137,7 +137,7 @@ export function DailyTasksCard({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p
-                      className={`truncate text-xs font-medium ${
+                      className={`truncate text-[13px] font-medium leading-snug ${
                         task.isCompleted
                           ? 'text-slate-400 line-through dark:text-[#9AAAC4]/60'
                           : 'text-slate-900 dark:text-[#F5F7FF]'
@@ -145,11 +145,11 @@ export function DailyTasksCard({
                     >
                       {task.title}
                     </p>
-                    <span className="shrink-0 font-mono text-[10px] text-slate-400 dark:text-[#9AAAC4] tabular-nums">
+                    <span className="shrink-0 font-mono type-caption text-slate-400 dark:text-[#9AAAC4] tabular-nums">
                       W{task.weekNumber}
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate text-[10px] text-slate-500 dark:text-[#9AAAC4] tabular-nums">
+                  <p className="mt-1 truncate type-caption text-slate-500 dark:text-[#9AAAC4] tabular-nums">
                     {task.domain} · Study Plan{task.isCompleted ? ' · Done' : ''}
                   </p>
                 </div>

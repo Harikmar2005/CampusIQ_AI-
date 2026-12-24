@@ -225,11 +225,11 @@ export function TrainerDashboard() {
         </Card>
       ) : data ? (
         <div className="space-y-5">
-          <div className="border-b border-slate-200 pb-4">
-            <p className="text-xs font-medium text-indigo-700">
+          <div className="border-b border-slate-200 dark:border-[rgba(154,170,196,0.14)] pb-4">
+            <p className="type-label text-indigo-700 dark:text-[#35D5F2]">
               Specialization · {data.trainerProfile?.specialization || 'Placement Training'}
             </p>
-            <h1 className="mt-0.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="mt-1 type-h1 text-slate-900 dark:text-[#F5F7FF]">
               Batch Coaching &amp; Assessment Operations
             </h1>
           </div>
@@ -238,45 +238,45 @@ export function TrainerDashboard() {
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Card>
                 <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                  <CardDescription className="text-xs">Assigned Batches</CardDescription>
-                  <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                  <CardDescription className="type-label">Assigned Batches</CardDescription>
+                  <CardTitle className="mt-1 type-kpi">
                     {data.assignments.length}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                   Active training schedules
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                  <CardDescription className="text-xs">Assigned Students</CardDescription>
-                  <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                  <CardDescription className="type-label">Assigned Students</CardDescription>
+                  <CardTitle className="mt-1 type-kpi">
                     {data.cohortStudents.length}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                   Enrolled in your batches
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                  <CardDescription className="text-xs">College Assessments</CardDescription>
-                  <CardTitle className="font-mono text-xl sm:text-2xl tabular-nums">
+                  <CardDescription className="type-label">College Assessments</CardDescription>
+                  <CardTitle className="mt-1 type-kpi">
                     {data.assessments.length}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                   Published &amp; draft tests
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader className="p-3.5 pb-1 sm:p-4 sm:pb-1">
-                  <CardDescription className="text-xs">Pending AI Questions</CardDescription>
-                  <CardTitle className="font-mono text-xl sm:text-2xl text-amber-700 tabular-nums">
+                  <CardDescription className="type-label">Pending AI Questions</CardDescription>
+                  <CardTitle className="mt-1 type-kpi text-amber-700 dark:text-[#FBBF24]">
                     {data.pendingAiQuestions?.length ?? 0}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 text-[11px] sm:text-xs text-slate-500">
+                <CardContent className="p-3.5 pt-0 sm:p-4 sm:pt-0 type-caption text-slate-500 dark:text-[#9AAAC4]">
                   Awaiting verification
                 </CardContent>
               </Card>

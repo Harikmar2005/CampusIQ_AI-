@@ -32,10 +32,10 @@ export function WeeklyActivityCard({ weeklyActivity }: WeeklyActivityCardProps) 
             <BarChart3 className="h-4.5 w-4.5" />
           </span>
           <div>
-            <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-[#F8FAFC]">
+            <h2 className="type-card-title text-slate-900 dark:text-[#F5F7FF]">
               Weekly Study Activity
             </h2>
-            <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
+            <p className="type-body-sm text-slate-500 dark:text-[#9AAAC4] tabular-nums">
               {hasAnyData
                 ? `${total} ${meta.unit} logged Mon–Sun`
                 : `No ${meta.label.toLowerCase()} recorded this week`}
@@ -91,7 +91,7 @@ export function WeeklyActivityCard({ weeklyActivity }: WeeklyActivityCardProps) 
                       {meta.shortUnit ? meta.shortUnit : ` ${meta.unit}`}
                     </div>
                   )}
-                  <span className="font-mono text-[10px] text-slate-400 dark:text-[#9AAAC4] tabular-nums">
+                  <span className="font-mono type-caption text-slate-500 dark:text-[#9AAAC4] tabular-nums">
                     {val > 0 ? `${val}${meta.shortUnit}` : '–'}
                   </span>
                   <div className="flex h-[126px] w-full max-w-[38px] items-end rounded-t-lg bg-slate-100/70 dark:bg-[#0D1628]/70">
@@ -104,7 +104,7 @@ export function WeeklyActivityCard({ weeklyActivity }: WeeklyActivityCardProps) 
                       style={{ height: `${pct}%` }}
                     />
                   </div>
-                  <span className="text-[11px] font-medium text-slate-500 dark:text-[#9AAAC4]">
+                  <span className="type-caption font-medium text-slate-500 dark:text-[#9AAAC4]">
                     {item.day}
                   </span>
                 </div>

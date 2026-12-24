@@ -94,10 +94,10 @@ export function UpcomingEventsCard({
           <CalendarClock className="h-4.5 w-4.5" />
         </span>
         <div>
-          <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-[#F8FAFC]">
+          <h2 className="type-card-title text-slate-900 dark:text-[#F5F7FF]">
             Upcoming Events &amp; Notifications
           </h2>
-          <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+          <p className="type-body-sm text-slate-500 dark:text-[#9AAAC4]">
             Placement drives, assessments, and college updates
           </p>
         </div>
@@ -134,17 +134,17 @@ export function UpcomingEventsCard({
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate text-xs font-semibold text-slate-900 dark:text-[#F8FAFC]">
+                      <p className="truncate text-[13px] font-semibold text-slate-900 dark:text-[#F5F7FF]">
                         {ev.title}
                       </p>
-                      <span className="shrink-0 font-mono text-[10px] text-slate-400 dark:text-[#94A3B8] tabular-nums">
+                      <span className="shrink-0 font-mono type-caption text-slate-500 dark:text-[#9AAAC4] tabular-nums">
                         {ev.dateLabel}
                       </span>
                     </div>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                    <p className="mt-0.5 line-clamp-1 type-label font-normal text-slate-500 dark:text-[#9AAAC4]">
                       {ev.subtitle}
                     </p>
-                    <p className={`mt-1 text-[10px] font-medium ${ev.statusClass}`}>{ev.status}</p>
+                    <p className={`mt-1 type-caption font-medium ${ev.statusClass}`}>{ev.status}</p>
                   </div>
                 </div>
               );

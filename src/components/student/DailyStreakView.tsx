@@ -474,7 +474,7 @@ export function DailyStreakView({
                         )}
                       </div>
                       <span
-                        className={`text-[10px] font-medium whitespace-nowrap tabular-nums ${
+                        className={`type-caption font-medium whitespace-nowrap tabular-nums ${
                           isCompleted
                             ? 'text-[#F8FAFC]'
                             : isCurrent

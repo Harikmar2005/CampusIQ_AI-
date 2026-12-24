@@ -612,7 +612,7 @@ export function TopicLessonView({
                 ? ` of ${data.chapterMeta.totalChaptersInBook}`
                 : ''}
             </p>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+            <h1 className="type-h1 text-slate-900 dark:text-slate-50">
               {data.topic.name}
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400 tabular-nums">
@@ -674,7 +674,7 @@ export function TopicLessonView({
                   <span className="hidden lg:inline truncate">{sec.label}</span>
                   {countLabel && (
                     <span
-                      className={`font-mono text-[10px] tabular-nums ${
+                      className={`font-mono type-caption tabular-nums ${
                         active ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
@@ -718,10 +718,10 @@ export function TopicLessonView({
                 <p className={`font-mono text-xs font-bold uppercase tracking-wider ${book.accent.ink}`}>
                   Section {chapterNum}.0 · Chapter Introduction
                 </p>
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                <h2 className="type-h2 text-slate-900 dark:text-slate-50">
                   {data.lesson?.title || data.topic.name}
                 </h2>
-                <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-300 max-w-[70ch]">
+                <p className="type-body-lg text-slate-700 dark:text-slate-300 max-w-[70ch]">
                   {data.lesson?.introduction || data.topic.summary}
                 </p>
               </section>
@@ -814,7 +814,7 @@ export function TopicLessonView({
                 <p className={`font-mono text-xs font-bold uppercase tracking-wider ${book.accent.ink}`}>
                   Part II · Theory &amp; Core Concepts
                 </p>
-                <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                <h2 className="mt-1 type-h2 text-slate-900 dark:text-slate-50">
                   {data.topic.name} — Concepts &amp; Rules
                 </h2>
               </div>
@@ -828,11 +828,11 @@ export function TopicLessonView({
                     <span className={`font-mono text-sm font-bold ${book.accent.ink}`}>
                       {sec.sectionNumber}
                     </span>
-                    <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="type-h3 text-slate-900 dark:text-slate-100">
                       {sec.title}
                     </h3>
                   </div>
-                  <div className="p-5 space-y-3 text-sm sm:text-[15px] leading-relaxed text-slate-800 dark:text-slate-200 max-w-[72ch]">
+                  <div className="p-5 space-y-3 type-explanation text-slate-800 dark:text-slate-200 max-w-[72ch]">
                     {sec.paragraphs.map((p, idx) => (
                       <p key={idx}>{p}</p>
                     ))}
@@ -975,7 +975,7 @@ export function TopicLessonView({
                             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
                               {ex.givenInfo && (
                                 <div className="rounded-md border border-stone-200 dark:border-slate-800 p-2.5">
-                                  <span className="block font-bold uppercase tracking-wider text-[10px] text-slate-500">
+                                  <span className="block type-eyebrow text-slate-500">
                                     Given Information
                                   </span>
                                   <span className="mt-0.5 block text-slate-800 dark:text-slate-200">
@@ -985,7 +985,7 @@ export function TopicLessonView({
                               )}
                               {ex.formulaUsed && (
                                 <div className={`rounded-md border p-2.5 ${CALLOUT_STYLES.formula.border} ${CALLOUT_STYLES.formula.surface}`}>
-                                  <span className={`block font-bold uppercase tracking-wider text-[10px] ${CALLOUT_STYLES.formula.tag}`}>
+                                  <span className={`block type-eyebrow ${CALLOUT_STYLES.formula.tag}`}>
                                     Formula / Concept Used
                                   </span>
                                   <span className="mt-0.5 block font-mono text-slate-900 dark:text-slate-100">
@@ -1204,7 +1204,7 @@ export function TopicLessonView({
                       key={q.id}
                       className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3"
                     >
-                      <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                      <p className="type-question text-slate-900 dark:text-slate-100">
                         <span className={`font-mono font-bold mr-2 ${book.accent.ink}`}>
                           Q{idx + 1}.
                         </span>
@@ -1481,7 +1481,7 @@ export function TopicLessonView({
               >
                 <ArrowLeft className="h-4 w-4 text-slate-500 group-hover:text-slate-900 dark:group-hover:text-slate-100" />
                 <div>
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="block type-eyebrow text-slate-500">
                     Previous Chapter
                   </span>
                   <span className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -1507,7 +1507,7 @@ export function TopicLessonView({
                 className="group flex items-center justify-end gap-2.5 rounded-lg border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-right hover:bg-stone-50 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <div>
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <span className="block type-eyebrow text-slate-500">
                     Next Chapter
                   </span>
                   <span className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">

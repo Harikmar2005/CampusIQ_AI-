@@ -32,10 +32,10 @@ export function AptitudeProgressCard({
               <GraduationCap className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-[#F5F7FF]">
+              <h2 className="type-card-title text-slate-900 dark:text-[#F5F7FF]">
                 Aptitude Preparation
               </h2>
-              <p className="text-xs text-slate-500 dark:text-[#9AAAC4] tabular-nums">
+              <p className="type-body-sm text-slate-500 dark:text-[#9AAAC4] tabular-nums">
                 {totalSubjects} subjects · {topicsCompleted}/{totalTopics} topics completed
               </p>
             </div>
@@ -54,20 +54,20 @@ export function AptitudeProgressCard({
         {/* Attempted & Accuracy Mini Stats */}
         <div className="mt-3.5 grid grid-cols-3 gap-2">
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-2 dark:border-[rgba(154,170,196,0.12)] dark:bg-[#0D1628]/75">
-            <p className="text-[10px] text-slate-500 dark:text-[#9AAAC4]">Topics</p>
-            <p className="font-mono text-sm font-bold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+            <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">Topics</p>
+            <p className="mt-0.5 font-mono text-[15px] font-bold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
               {topicsCompleted}/{totalTopics}
             </p>
           </div>
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-2 dark:border-[rgba(154,170,196,0.12)] dark:bg-[#0D1628]/75">
-            <p className="text-[10px] text-slate-500 dark:text-[#9AAAC4]">Attempted</p>
-            <p className="font-mono text-sm font-bold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+            <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">Attempted</p>
+            <p className="mt-0.5 font-mono text-[15px] font-bold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
               {questionsAttempted}
             </p>
           </div>
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-2 dark:border-[rgba(154,170,196,0.12)] dark:bg-[#0D1628]/75">
-            <p className="text-[10px] text-slate-500 dark:text-[#9AAAC4]">Accuracy</p>
-            <p className="font-mono text-sm font-bold text-[#34D399] tabular-nums">
+            <p className="type-caption text-slate-500 dark:text-[#9AAAC4]">Accuracy</p>
+            <p className="mt-0.5 font-mono text-[15px] font-bold text-[#34D399] tabular-nums">
               {questionsAttempted > 0 ? `${accuracyPercent}%` : '–'}
             </p>
           </div>
@@ -78,11 +78,11 @@ export function AptitudeProgressCard({
           <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
             {subjects.slice(0, 6).map((subj) => (
               <div key={subj.subjectId} className="min-w-0 space-y-1">
-                <div className="flex items-baseline justify-between gap-2 text-[11px]">
-                  <span className="truncate font-medium text-slate-700 dark:text-[#F5F7FF]/90">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate type-label text-slate-700 dark:text-[#F5F7FF]/90">
                     {subj.name}
                   </span>
-                  <span className="shrink-0 font-mono text-[10px] text-slate-500 dark:text-[#9AAAC4] tabular-nums">
+                  <span className="shrink-0 font-mono type-caption text-slate-500 dark:text-[#9AAAC4] tabular-nums">
                     {subj.completedTopics}/{subj.totalTopics}
                   </span>
                 </div>
@@ -103,14 +103,14 @@ export function AptitudeProgressCard({
         {chapter ? (
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="flex items-center gap-1.5 text-[10px] font-medium text-[#35D5F2]">
+              <p className="flex items-center gap-1.5 type-caption font-medium text-[#35D5F2]">
                 <BookOpen className="h-3 w-3 shrink-0" />
                 <span className="truncate">
                   {chapter.subjectName}
                   {chapter.chapterNumber ? ` · Ch. ${chapter.chapterNumber}` : ''}
                 </span>
               </p>
-              <p className="truncate text-xs sm:text-sm font-semibold text-slate-900 dark:text-[#F5F7FF]">
+              <p className="truncate text-[14px] font-semibold text-slate-900 dark:text-[#F5F7FF]">
                 {chapter.name}
               </p>
               <div className="flex items-center gap-2">
@@ -120,7 +120,7 @@ export function AptitudeProgressCard({
                     style={{ width: `${Math.min(100, Math.max(0, chapterCompletion))}%` }}
                   />
                 </div>
-                <span className="shrink-0 font-mono text-[10px] text-slate-500 dark:text-[#9AAAC4] tabular-nums">
+                <span className="shrink-0 font-mono type-caption text-slate-500 dark:text-[#9AAAC4] tabular-nums">
                   {chapterCompletion}%
                 </span>
               </div>

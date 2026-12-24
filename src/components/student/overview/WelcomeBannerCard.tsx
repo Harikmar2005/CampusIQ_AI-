@@ -72,23 +72,23 @@ export function WelcomeBannerCard({
     <section className="dash-surface dash-hero-bg relative overflow-hidden rounded-[var(--card-radius)] border border-slate-200 bg-white p-4 sm:p-5 dark:border-[rgba(154,170,196,0.14)]">
       <div className="relative z-10 flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-slate-500 dark:text-[#9AAAC4] tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 type-caption text-slate-500 dark:text-[#9AAAC4] tabular-nums">
             <span>{dateLabel}</span>
             <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
-            <span className="inline-flex items-center gap-1 font-mono text-[#35D5F2]">
+            <span className="inline-flex items-center gap-1 font-mono font-medium text-[#35D5F2]">
               <Clock className="h-3 w-3" />
               {timeLabel}
             </span>
           </div>
 
-          <h1 className="font-['Plus_Jakarta_Sans'] text-xl sm:text-[26px] font-bold tracking-tight text-slate-900 dark:text-[#F5F7FF] leading-tight">
+          <h1 className="type-h1 text-slate-900 dark:text-[#F5F7FF]">
             {greeting},{' '}
             <span className="bg-gradient-to-r from-[#398BFF] to-[#35D5F2] bg-clip-text text-transparent">
               {displayName}
             </span>
           </h1>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-[#9AAAC4]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 type-body-sm text-slate-600 dark:text-[#9AAAC4]">
             {collegeName && (
               <span className="inline-flex items-center gap-1.5 font-medium text-slate-800 dark:text-[#F5F7FF]/90">
                 <Building2 className="h-3.5 w-3.5 shrink-0 text-[#398BFF]" />
@@ -127,23 +127,23 @@ export function WelcomeBannerCard({
         {/* Right: Subtle Blue Progress Graph / Honest Readiness Summary */}
         <div className="flex shrink-0 items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 dark:border-[rgba(154,170,196,0.14)] dark:bg-[#0D1628]/85 lg:w-[276px]">
           <div className="min-w-0">
-            <p className="flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-[#9AAAC4]">
+            <p className="flex items-center gap-1 type-label text-slate-500 dark:text-[#9AAAC4]">
               <Sparkles className="h-3.5 w-3.5 text-[#35D5F2]" />
               {hasTrend ? 'Score Trend' : 'Readiness'}
             </p>
-            <p className="mt-0.5 font-mono text-xl font-bold text-slate-900 dark:text-[#F5F7FF] tabular-nums">
+            <p className="mt-1 type-kpi text-slate-900 dark:text-[#F5F7FF]">
               {hasTrend ? `${readinessTrend[readinessTrend.length - 1]!.score}%` : `${readinessScore}%`}
             </p>
             {gamification && onOpenStreak ? (
               <button
                 type="button"
                 onClick={onOpenStreak}
-                className="mt-0.5 text-[11px] font-medium text-[#35D5F2] hover:underline cursor-pointer tabular-nums"
+                className="mt-1 type-caption font-medium text-[#35D5F2] hover:underline cursor-pointer tabular-nums"
               >
                 L{gamification.level} · {gamification.totalXp} XP
               </button>
             ) : (
-              <p className="mt-0.5 text-[11px] text-slate-400 dark:text-[#9AAAC4]">
+              <p className="mt-1 type-caption text-slate-500 dark:text-[#9AAAC4]">
                 {hasTrend ? 'Latest attempt' : 'Composite index'}
               </p>
             )}

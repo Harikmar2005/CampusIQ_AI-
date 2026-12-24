@@ -284,7 +284,7 @@ export function RevisionCentreView({
                       </span>
                     )}
                   </div>
-                  <CardTitle className="mt-1.5 text-sm sm:text-base font-medium text-slate-900 dark:text-slate-100">
+                  <CardTitle className="mt-1.5 type-question font-medium text-slate-900 dark:text-slate-100 max-w-[72ch]">
                     {item.prompt}
                   </CardTitle>
                 </CardHeader>
@@ -388,18 +388,18 @@ export function RevisionCentreView({
                   )}
 
                   {item.aiExplanation && (
-                    <div className={`rounded-lg border ${sTheme.softBorder} ${sTheme.softBg} p-3.5 text-xs text-slate-800 dark:text-slate-200`}>
-                      <p className={`font-semibold ${sTheme.text}`}>Mistake Breakdown</p>
-                      <p className="mt-1 leading-relaxed">{item.aiExplanation}</p>
+                    <div className={`rounded-lg border ${sTheme.softBorder} ${sTheme.softBg} p-3.5 text-slate-800 dark:text-slate-200`}>
+                      <p className={`type-label font-semibold ${sTheme.text}`}>Mistake Breakdown</p>
+                      <p className="mt-1 type-explanation">{item.aiExplanation}</p>
                     </div>
                   )}
 
                   {item.resolved && item.explanation && (
-                    <div className="space-y-2 rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 text-xs">
-                      <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+                    <div className="space-y-2 rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5">
+                      <p className="type-label font-semibold text-emerald-900 dark:text-emerald-200">
                         Official Solution
                       </p>
-                      <p className="leading-relaxed text-emerald-950 dark:text-emerald-100">
+                      <p className="type-explanation text-emerald-950 dark:text-emerald-100">
                         {item.explanation}
                       </p>
                       {(item.formulaUsed || item.shortcutTip) && (
