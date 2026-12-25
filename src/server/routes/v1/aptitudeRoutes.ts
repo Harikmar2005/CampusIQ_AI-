@@ -58,6 +58,7 @@ import {
   getSanitizedBeginnerGuide,
   getTopicCurriculumStatus,
 } from '../../../db/beginnerCurriculum/index.ts';
+import { runFullCurriculumAudit } from '../../../db/qualityAudit/index.ts';
 
 const router = Router();
 
@@ -540,16 +541,21 @@ router.get('/topics/:topicId', async (req: AuthRequest, res, next) => {
 
 /**
  * GET /api/v1/aptitude/curriculum-report
- * Returns completion status & gap summary across all 106 aptitude topics.
+ * Returns beginner-guide completion and 6-stage independent quality lifecycle status across all 106 topics.
  */
 router.get('/curriculum-report', async (_req: AuthRequest, res, next) => {
   try {
     const report = getCurriculumCompletionReport();
+    const audit = runFullCurriculumAudit({
+      referenceSlugs: ['quantitative-aptitude--number-system'],
+    });
     res.json({
       totalTopics: report.totalTopics,
       byStatus: report.byStatus,
       pilotReadySlugs: report.pilotReadySlugs,
       topicsWithWeakLegacyContent: report.topicsWithWeakLegacyContent,
+      qualityLifecycle: audit.byStatus,
+      globalIssueCounts: audit.globalIssueCounts,
     });
   } catch (error) {
     next(error);

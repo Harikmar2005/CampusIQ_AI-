@@ -66,6 +66,8 @@ export function computeTopicCompletionPercent(params: {
   questionsCorrect: number;
   timedPracticeBestScore: number;
   assessmentBestScore: number;
+  /** Optional difficulty-aware guard: when supplied, requires at least 1 MEDIUM/HARD correct answer. */
+  mediumOrHardCorrect?: number;
 }): { completionPercent: number; masteryStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'MASTERED' } {
   const lessonPart = params.lessonCompleted ? 30 : 0;
   const practiceRatio = Math.min(1, params.questionsAttempted / 3);
@@ -77,11 +79,17 @@ export function computeTopicCompletionPercent(params: {
 
   const completionPercent = Math.min(100, lessonPart + practicePart + timedPart + assessPart);
 
+  const meetsDifficultyGate =
+    params.mediumOrHardCorrect === undefined || params.mediumOrHardCorrect >= 1;
+
   let masteryStatus: 'NOT_STARTED' | 'IN_PROGRESS' | 'MASTERED' = 'NOT_STARTED';
   if (
     params.lessonCompleted &&
-    params.questionsCorrect >= 2 &&
-    (params.assessmentBestScore >= 60 || completionPercent >= 80)
+    params.questionsAttempted >= 3 &&
+    params.questionsCorrect >= 3 &&
+    accuracy >= 0.75 &&
+    params.assessmentBestScore >= 75 &&
+    meetsDifficultyGate
   ) {
     masteryStatus = 'MASTERED';
   } else if (completionPercent > 0 || params.questionsAttempted > 0) {

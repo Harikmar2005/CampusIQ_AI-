@@ -80,11 +80,66 @@ function buildShortcutCards(
   });
 }
 
+function scoreKeywordOverlap(haystack: string, needle: string): number {
+  const hay = haystack.toLowerCase();
+  const words = needle
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 3 && !['formula', 'rule', 'method', 'using', 'find', 'what', 'with', 'from', 'that', 'this', 'when', 'each', 'both'].includes(w));
+  let score = 0;
+  for (const w of new Set(words)) {
+    if (hay.includes(w)) score += 1;
+  }
+  return score;
+}
+
+function findBestFormula<T extends { title: string; usageNotes: string }>(
+  formulas: T[],
+  text: string,
+  fallbackIndex: number,
+): T | undefined {
+  if (formulas.length === 0) return undefined;
+  let best: T | undefined;
+  let bestScore = 0;
+  for (const f of formulas) {
+    const sc = scoreKeywordOverlap(text, `${f.title} ${f.usageNotes}`);
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = f;
+    }
+  }
+  return best ?? formulas[fallbackIndex % formulas.length];
+}
+
+function findBestShortcut(
+  shortcutCards: ShortcutCard[],
+  text: string,
+  fallbackIndex: number,
+): ShortcutCard | undefined {
+  if (shortcutCards.length === 0) return undefined;
+  let best: ShortcutCard | undefined;
+  let bestScore = 0;
+  for (const sc of shortcutCards) {
+    const score = scoreKeywordOverlap(text, `${sc.name} ${sc.trick}`);
+    if (score > bestScore) {
+      bestScore = score;
+      best = sc;
+    }
+  }
+  return best ?? shortcutCards[fallbackIndex % shortcutCards.length];
+}
+
 function enrichFormulas(content: TopicCurriculumContent): EnhancedFormula[] {
   return content.formulas.map((f, idx) => {
-    const matchingQ =
-      content.questions[idx * 5] ??
-      content.questions[idx % Math.max(1, content.questions.length)];
+    let matchingQ = content.questions[idx % Math.max(1, content.questions.length)];
+    let bestScore = 0;
+    for (const q of content.questions) {
+      const sc = scoreKeywordOverlap(`${q.subtopicTag} ${q.prompt}`, `${f.title} ${f.usageNotes}`);
+      if (sc > bestScore) {
+        bestScore = sc;
+        matchingQ = q;
+      }
+    }
     const correctOpt = matchingQ?.options.find((o) => o.isCorrect)?.text ?? '';
     const worked = matchingQ
       ? `${matchingQ.prompt} ⇒ ${matchingQ.explanation} (Answer: ${correctOpt})`
@@ -179,8 +234,9 @@ function enrichExamples(
   shortcutCards: ShortcutCard[],
 ): EnhancedExample[] {
   const base: EnhancedExample[] = content.examples.map((ex, idx) => {
-    const formula = content.formulas[idx % Math.max(1, content.formulas.length)];
-    const shortcut = shortcutCards[idx % Math.max(1, shortcutCards.length)];
+    const exText = `${ex.title} ${ex.problemStatement} ${ex.solutionSteps.join(' ')}`;
+    const formula = findBestFormula(content.formulas, exText, idx);
+    const shortcut = findBestShortcut(shortcutCards, exText, idx);
     const formulaLabel = formula ? `${formula.title}: ${formula.expression}` : `${topicName} core method`;
     return {
       title: ex.title,
@@ -212,11 +268,9 @@ function enrichQuestions(
   shortcutCards: ShortcutCard[],
 ): EnhancedQuestion[] {
   return content.questions.map((q, idx) => {
-    const tagFirst = q.subtopicTag.toLowerCase().split(/[\s,/()-]+/)[0] ?? '';
-    const formula =
-      content.formulas.find((f) => f.title.toLowerCase().includes(tagFirst)) ??
-      content.formulas[idx % Math.max(1, content.formulas.length)];
-    const shortcut = shortcutCards[idx % Math.max(1, shortcutCards.length)];
+    const qText = `${q.subtopicTag} ${q.prompt}`;
+    const formula = findBestFormula(content.formulas, qText, idx);
+    const shortcut = findBestShortcut(shortcutCards, qText, idx);
 
     return {
       ...q,
