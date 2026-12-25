@@ -52,6 +52,12 @@ import {
   getPrevNextChapters,
   type BookCode,
 } from '../../../lib/textbookCatalog.ts';
+import {
+  getBeginnerChapterBySlug,
+  getCurriculumCompletionReport,
+  getSanitizedBeginnerGuide,
+  getTopicCurriculumStatus,
+} from '../../../db/beginnerCurriculum/index.ts';
 
 const router = Router();
 
@@ -519,11 +525,171 @@ router.get('/topics/:topicId', async (req: AuthRequest, res, next) => {
         lastReadingUpdatedAt: null,
       },
       bookmarked: Boolean(bookmark),
+      curriculumStatus: getTopicCurriculumStatus(topic.slug),
+      beginnerGuide: getSanitizedBeginnerGuide(topic.slug),
       questions: topicQuestions.map((q) => ({
         ...q,
         bookmarked: bookmarkedQSet.has(q.id),
         options: optionsByQuestion.get(q.id) ?? [],
       })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/v1/aptitude/curriculum-report
+ * Returns completion status & gap summary across all 106 aptitude topics.
+ */
+router.get('/curriculum-report', async (_req: AuthRequest, res, next) => {
+  try {
+    const report = getCurriculumCompletionReport();
+    res.json({
+      totalTopics: report.totalTopics,
+      byStatus: report.byStatus,
+      pilotReadySlugs: report.pilotReadySlugs,
+      topicsWithWeakLegacyContent: report.topicsWithWeakLegacyContent,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const GuidedCheckSchema = z.object({
+  itemId: z.string().min(1).max(120),
+  selectedOptionLabel: z.enum(['A', 'B', 'C', 'D']),
+});
+
+/**
+ * POST /api/v1/aptitude/topics/:topicId/guided-check
+ * Deterministically checks one guided-practice answer server-side without ever
+ * exposing answer keys in the initial GET topic payload.
+ */
+router.post('/topics/:topicId/guided-check', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    assertTenantAccess(authUser);
+    const topicId = String(req.params['topicId']);
+    const body = GuidedCheckSchema.parse(req.body);
+
+    const [topic] = await db
+      .select({ id: aptitudeTopics.id, slug: aptitudeTopics.slug })
+      .from(aptitudeTopics)
+      .where(eq(aptitudeTopics.id, topicId))
+      .limit(1);
+
+    if (!topic) throw new ApiError(404, 'TOPIC_NOT_FOUND', 'Aptitude topic not found.');
+
+    const guide = getBeginnerChapterBySlug(topic.slug);
+    if (!guide) {
+      throw new ApiError(404, 'BEGINNER_GUIDE_NOT_FOUND', 'Guided practice is not yet available for this topic.');
+    }
+
+    const item = guide.guidedPractice.find((g) => g.id === body.itemId);
+    if (!item) throw new ApiError(404, 'GUIDED_ITEM_NOT_FOUND', 'Guided practice question not found.');
+
+    const isCorrect = body.selectedOptionLabel === item.correctOptionLabel;
+    res.json({
+      itemId: item.id,
+      isCorrect,
+      selectedOptionLabel: body.selectedOptionLabel,
+      correctOptionLabel: item.correctOptionLabel,
+      explanation: item.explanation,
+      revisitSectionId: item.revisitSectionId,
+      revisitLabel: item.revisitLabel,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+const UnderstandingCheckSchema = z.object({
+  answers: z
+    .array(
+      z.object({
+        itemId: z.string().min(1).max(120),
+        selectedOptionLabel: z.enum(['A', 'B', 'C', 'D']),
+      }),
+    )
+    .min(1)
+    .max(20),
+});
+
+/**
+ * POST /api/v1/aptitude/topics/:topicId/understanding-check
+ * Server-side grading for the chapter understanding check with revisit recommendations.
+ */
+router.post('/topics/:topicId/understanding-check', async (req: AuthRequest, res, next) => {
+  try {
+    const authUser = req.authUser!;
+    assertTenantAccess(authUser);
+    const topicId = String(req.params['topicId']);
+    const body = UnderstandingCheckSchema.parse(req.body);
+
+    const [topic] = await db
+      .select({ id: aptitudeTopics.id, slug: aptitudeTopics.slug })
+      .from(aptitudeTopics)
+      .where(eq(aptitudeTopics.id, topicId))
+      .limit(1);
+
+    if (!topic) throw new ApiError(404, 'TOPIC_NOT_FOUND', 'Aptitude topic not found.');
+
+    const guide = getBeginnerChapterBySlug(topic.slug);
+    if (!guide) {
+      throw new ApiError(404, 'BEGINNER_GUIDE_NOT_FOUND', 'Understanding check is not yet available for this topic.');
+    }
+
+    const answerMap = new Map(body.answers.map((a) => [a.itemId, a.selectedOptionLabel]));
+    let correctCount = 0;
+
+    const results = guide.understandingCheck.map((item) => {
+      const selected = answerMap.get(item.id) ?? null;
+      const isCorrect = selected === item.correctOptionLabel;
+      if (isCorrect) correctCount += 1;
+      return {
+        itemId: item.id,
+        number: item.number,
+        kind: item.kind,
+        kindLabel: item.kindLabel,
+        selectedOptionLabel: selected,
+        correctOptionLabel: item.correctOptionLabel,
+        isCorrect,
+        explanation: item.explanation,
+        revisitSectionId: item.revisitSectionId,
+        revisitLabel: item.revisitLabel,
+        prerequisiteHint: item.prerequisiteHint ?? null,
+      };
+    });
+
+    const totalItems = guide.understandingCheck.length;
+    const scorePercent = totalItems > 0 ? Math.round((correctCount / totalItems) * 100) : 0;
+
+    const revisitMap = new Map<string, { sectionId: string; label: string; missedCount: number; prerequisiteHint: string | null }>();
+    for (const r of results) {
+      if (!r.isCorrect) {
+        const key = `${r.revisitSectionId}::${r.revisitLabel}`;
+        const existing = revisitMap.get(key);
+        if (existing) {
+          existing.missedCount += 1;
+        } else {
+          revisitMap.set(key, {
+            sectionId: r.revisitSectionId,
+            label: r.revisitLabel,
+            missedCount: 1,
+            prerequisiteHint: r.prerequisiteHint,
+          });
+        }
+      }
+    }
+
+    res.json({
+      correctCount,
+      totalItems,
+      scorePercent,
+      readyForIndependentPractice: scorePercent >= 80,
+      results,
+      revisitRecommendations: Array.from(revisitMap.values()),
     });
   } catch (error) {
     next(error);
@@ -1450,6 +1616,19 @@ router.post('/questions/:questionId/report', async (req: AuthRequest, res, next)
 const ExplainConceptSchema = z.object({
   topicId: z.string().uuid(),
   specificQuestion: z.string().trim().min(3).max(800),
+  actionType: z
+    .enum([
+      'EXPLAIN_SIMPLE',
+      'ANOTHER_EXAMPLE',
+      'CALCULATION_AGAIN',
+      'WHY_FORMULA',
+      'ANOTHER_METHOD',
+      'EASIER_QUESTION',
+      'SIMILAR_QUESTION',
+    ])
+    .optional(),
+  sectionTitle: z.string().trim().max(160).optional(),
+  contextSnippet: z.string().trim().max(1200).optional(),
 });
 
 router.post('/ai/explain-concept', aiRateLimiter, async (req: AuthRequest, res, next) => {
@@ -1457,7 +1636,10 @@ router.post('/ai/explain-concept', aiRateLimiter, async (req: AuthRequest, res, 
     const body = ExplainConceptSchema.parse(req.body);
     const [topic] = await db
       .select({
+        id: aptitudeTopics.id,
+        slug: aptitudeTopics.slug,
         name: aptitudeTopics.name,
+        summary: aptitudeTopics.summary,
         subjectName: aptitudeSubjects.name,
       })
       .from(aptitudeTopics)
@@ -1467,10 +1649,33 @@ router.post('/ai/explain-concept', aiRateLimiter, async (req: AuthRequest, res, 
 
     if (!topic) throw new ApiError(404, 'TOPIC_NOT_FOUND', 'Topic not found.');
 
+    const [lesson] = await db
+      .select({
+        introduction: aptitudeLessons.introduction,
+        conceptExplanation: aptitudeLessons.conceptExplanation,
+      })
+      .from(aptitudeLessons)
+      .where(eq(aptitudeLessons.topicId, topic.id))
+      .limit(1);
+
+    const guide = getBeginnerChapterBySlug(topic.slug);
+    const lessonContext = [
+      body.contextSnippet ? `Selected excerpt: ${body.contextSnippet}` : '',
+      guide ? `Beginner summary: ${guide.understand.oneLineSummary}` : '',
+      lesson?.introduction ? `Lesson intro: ${lesson.introduction.slice(0, 500)}` : '',
+      lesson?.conceptExplanation ? `Core theory: ${lesson.conceptExplanation.slice(0, 700)}` : '',
+      topic.summary ? `Topic summary: ${topic.summary}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
     const result = await explainAptitudeConceptWithGemini({
       topicName: topic.name,
       subjectName: topic.subjectName,
       specificQuestion: body.specificQuestion,
+      actionType: body.actionType,
+      sectionTitle: body.sectionTitle,
+      lessonContext,
     });
 
     if (!result.configured) {
@@ -1478,7 +1683,11 @@ router.post('/ai/explain-concept', aiRateLimiter, async (req: AuthRequest, res, 
       return;
     }
 
-    res.json({ aiGenerated: true, ...result });
+    res.json({
+      aiGenerated: true,
+      officialVerifiedContent: false,
+      ...result,
+    });
   } catch (error) {
     next(error);
   }

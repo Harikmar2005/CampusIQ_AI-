@@ -129,10 +129,39 @@ export async function generateStructuredTutorHint(params: {
   return { configured: true, promptVersion, model, data: parsed };
 }
 
+export type ConceptTutorAction =
+  | 'EXPLAIN_SIMPLE'
+  | 'ANOTHER_EXAMPLE'
+  | 'CALCULATION_AGAIN'
+  | 'WHY_FORMULA'
+  | 'ANOTHER_METHOD'
+  | 'EASIER_QUESTION'
+  | 'SIMILAR_QUESTION';
+
+const TUTOR_ACTION_INSTRUCTIONS: Record<ConceptTutorAction, string> = {
+  EXPLAIN_SIMPLE:
+    'Rewrite the concept in calm, everyday, beginner-friendly language with zero skipped steps and no jargon assumptions.',
+  ANOTHER_EXAMPLE:
+    'Give one fresh, simple, step-by-step worked example different from the snippet provided. Verify every calculation carefully.',
+  CALCULATION_AGAIN:
+    'Break down every single arithmetic or algebraic step one line at a time, explaining why each operation is done.',
+  WHY_FORMULA:
+    'Explain intuitively why the formula works, what each symbol means, when to use it, and one situation where NOT to use it.',
+  ANOTHER_METHOD:
+    'Show an alternative way to solve the same problem (e.g., traditional vs. shortcut vs. mental check) and explain when each method is best.',
+  EASIER_QUESTION:
+    'Give one easier warm-up practice question (WITHOUT giving away the final answer in overview or intuition — place only gentle setup guidance in workedMiniExample as a first-step hint).',
+  SIMILAR_QUESTION:
+    'Give one similar practice question at the same level for independent practice (WITHOUT revealing the final answer — provide only a starting clue in workedMiniExample).',
+};
+
 export async function explainAptitudeConceptWithGemini(params: {
   topicName: string;
   subjectName: string;
   specificQuestion: string;
+  actionType?: ConceptTutorAction;
+  sectionTitle?: string;
+  lessonContext?: string;
 }) {
   const ai = getGeminiClient();
   if (!ai) {
@@ -143,13 +172,36 @@ export async function explainAptitudeConceptWithGemini(params: {
   }
 
   const model = 'gemini-4-hydrogen';
-  const promptVersion = 'concept-explainer-v1.0';
+  const promptVersion = 'concept-explainer-v1.1';
+  const actionRule = params.actionType ? TUTOR_ACTION_INSTRUCTIONS[params.actionType] : '';
+
+  const contextBlock = [
+    params.sectionTitle ? `Current lesson section: ${params.sectionTitle}` : '',
+    params.lessonContext ? `Lesson excerpt:\n${params.lessonContext.slice(0, 1800)}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   const interaction = await ai.interactions.create({
     model,
-    system_instruction:
-      'You are an expert campus placement aptitude instructor. Explain the requested concept clearly with intuition, common traps, and a concise worked mini-example.',
-    input: `Subject: ${params.subjectName}\nTopic: ${params.topicName}\nStudent question: ${params.specificQuestion}`,
+    system_instruction: [
+      'You are CampusIQ AI Tutor, a patient, encouraging college-placement aptitude instructor.',
+      'Teach clearly from first principles for students who may be seeing this topic for the first time.',
+      'Verify every arithmetic calculation carefully. Keep tone respectful and academic (never childish).',
+      'Never present AI-generated practice questions as official verified exam items.',
+      actionRule,
+    ]
+      .filter(Boolean)
+      .join(' '),
+    input: [
+      `Subject: ${params.subjectName}`,
+      `Topic: ${params.topicName}`,
+      params.actionType ? `Requested action: ${params.actionType}` : '',
+      contextBlock,
+      `Student request: ${params.specificQuestion}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
     store: false,
     response_format: {
       type: 'text',
@@ -174,6 +226,7 @@ export async function explainAptitudeConceptWithGemini(params: {
     configured: true as const,
     model,
     promptVersion,
+    actionType: params.actionType ?? null,
     data: ConceptExplanationSchema.parse(JSON.parse(rawText)),
   };
 }

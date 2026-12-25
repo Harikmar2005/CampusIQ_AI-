@@ -14,7 +14,6 @@ import {
   ListOrdered,
   Play,
   RotateCcw,
-  Sparkles,
   Timer,
   XCircle,
   Zap,
@@ -34,6 +33,16 @@ import {
 } from '@/src/lib/textbookCatalog';
 import { ExerciseQuestionCard, type ExerciseQuestion } from '@/src/components/student/ExerciseQuestionCard';
 import { VisualDiagramViewer } from '@/src/components/visual/VisualDiagramViewer';
+import {
+  BEGINNER_NAV_SECTIONS,
+  BeginnerReaderPanel,
+  ContextualTutorPanel,
+} from '@/src/components/student/BeginnerLessonSections';
+import type {
+  BeginnerSectionId,
+  CurriculumStatus,
+  SanitizedBeginnerChapterGuide,
+} from '@/src/db/beginnerCurriculum/types';
 import { Button } from '@/src/components/ui/button';
 import { Input, Skeleton } from '@/src/components/ui/input';
 
@@ -121,6 +130,8 @@ interface ChapterPayload {
     lastSection?: string;
   };
   bookmarked: boolean;
+  curriculumStatus?: CurriculumStatus;
+  beginnerGuide?: SanitizedBeginnerChapterGuide | null;
   questions: ExerciseQuestion[];
 }
 
@@ -196,11 +207,10 @@ export function TopicLessonView({
   const [testSummary, setTestSummary] = useState<TestSummary | null>(null);
   const timerRef = useRef<number | null>(null);
 
-  // Inline AI Tutor state (Revision tab)
-  const [tutorQuestion, setTutorQuestion] = useState('');
-  const [tutorLoading, setTutorLoading] = useState(false);
-  const [tutorReply, setTutorReply] = useState<string | null>(null);
-  const [tutorNotice, setTutorNotice] = useState<string | null>(null);
+  // Beginner-friendly 10-section reader state (used when topic has a beginnerGuide)
+  const [readerMode, setReaderMode] = useState<'beginner' | 'textbook'>('beginner');
+  const [beginnerSection, setBeginnerSection] = useState<BeginnerSectionId>('understand');
+  const [completedBeginnerSections, setCompletedBeginnerSections] = useState<BeginnerSectionId[]>([]);
 
   const loadChapter = useCallback(async () => {
     setLoading(true);
@@ -210,8 +220,6 @@ export function TopicLessonView({
     setTestAnswersMcq({});
     setTestAnswersNum({});
     setTestElapsed(0);
-    setTutorReply(null);
-    setTutorNotice(null);
     try {
       const res = await authFetch(`/api/v1/aptitude/topics/${topicId}`);
       const json = (await res.json()) as ChapterPayload & { error?: { message: string } };
@@ -224,6 +232,43 @@ export function TopicLessonView({
         setActiveSection(savedSec as TextbookSectionId);
       } else {
         setActiveSection('intro');
+      }
+
+      if (json.beginnerGuide) {
+        const wantsExerciseOrTest =
+          initialSection &&
+          ['exercise-a', 'exercise-b', 'exercise-c', 'exercise-d', 'chapter-test', 'revision'].includes(
+            initialSection,
+          );
+        setReaderMode(wantsExerciseOrTest ? 'textbook' : 'beginner');
+        try {
+          const raw = window.localStorage.getItem(`campusiq_beginner_${topicId}`);
+          if (raw) {
+            const parsed = JSON.parse(raw) as {
+              lastSection?: BeginnerSectionId;
+              completedSections?: BeginnerSectionId[];
+            };
+            if (
+              parsed.lastSection &&
+              BEGINNER_NAV_SECTIONS.some((s) => s.id === parsed.lastSection)
+            ) {
+              setBeginnerSection(parsed.lastSection);
+            } else {
+              setBeginnerSection('understand');
+            }
+            setCompletedBeginnerSections(
+              Array.isArray(parsed.completedSections) ? parsed.completedSections : [],
+            );
+          } else {
+            setBeginnerSection('understand');
+            setCompletedBeginnerSections([]);
+          }
+        } catch {
+          setBeginnerSection('understand');
+          setCompletedBeginnerSections([]);
+        }
+      } else {
+        setReaderMode('textbook');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load chapter.');
@@ -250,7 +295,40 @@ export function TopicLessonView({
     };
   }, [testRunning]);
 
+  const persistBeginnerState = (nextSection: BeginnerSectionId, nextDone: BeginnerSectionId[]) => {
+    try {
+      window.localStorage.setItem(
+        `campusiq_beginner_${topicId}`,
+        JSON.stringify({ lastSection: nextSection, completedSections: nextDone }),
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleSelectBeginnerSection = (sectionId: BeginnerSectionId) => {
+    setReaderMode('beginner');
+    setBeginnerSection(sectionId);
+    persistBeginnerState(sectionId, completedBeginnerSections);
+    const mapped = BEGINNER_NAV_SECTIONS.find((s) => s.id === sectionId)?.textbookSection ?? 'intro';
+    void authFetch(`/api/v1/aptitude/topics/${topicId}/reading-position`, {
+      method: 'PATCH',
+      body: JSON.stringify({ lastSection: mapped }),
+    }).catch(() => {});
+  };
+
+  const handleToggleBeginnerSectionComplete = (sectionId: BeginnerSectionId) => {
+    setCompletedBeginnerSections((prev) => {
+      const next = prev.includes(sectionId)
+        ? prev.filter((id) => id !== sectionId)
+        : [...prev, sectionId];
+      persistBeginnerState(beginnerSection, next);
+      return next;
+    });
+  };
+
   const handleSelectSection = (sectionId: TextbookSectionId) => {
+    setReaderMode('textbook');
     setActiveSection(sectionId);
     // Persist reading position quietly without marking chapter complete
     void authFetch(`/api/v1/aptitude/topics/${topicId}/reading-position`, {
@@ -394,38 +472,6 @@ export function TopicLessonView({
     }
   };
 
-  const handleAskTutor = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!data || !tutorQuestion.trim()) return;
-    setTutorLoading(true);
-    setTutorNotice(null);
-    setTutorReply(null);
-    try {
-      const res = await authFetch('/api/v1/aptitude/ai/explain-concept', {
-        method: 'POST',
-        body: JSON.stringify({
-          topicId: data.topic.id,
-          specificQuestion: tutorQuestion.trim(),
-        }),
-      });
-      const json = (await res.json()) as {
-        data?: { explanation?: string; summary?: string };
-        explanation?: string;
-        error?: { message: string };
-      };
-      if (!res.ok) {
-        setTutorNotice(json.error?.message || 'AI Tutor is currently unavailable.');
-        return;
-      }
-      setTutorReply(
-        json.data?.explanation || json.data?.summary || json.explanation || 'Explanation received.',
-      );
-    } catch (err) {
-      setTutorNotice(err instanceof Error ? err.message : 'AI Tutor request failed.');
-    } finally {
-      setTutorLoading(false);
-    }
-  };
 
   const weakSubtopicsFromTest = useMemo(() => {
     if (!testSummary) return [];
@@ -647,44 +693,103 @@ export function TopicLessonView({
       <div className="grid grid-cols-1 lg:grid-cols-12">
         {/* Sticky Chapter Contents Rail (Desktop) + Horizontal Strip (Mobile) */}
         <aside className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-stone-200 dark:border-slate-800 bg-[#F5F3EE]/80 dark:bg-slate-900/50 p-3 lg:p-4">
+          {data.beginnerGuide && (
+            <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-stone-200/70 dark:bg-slate-800 p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setReaderMode('beginner')}
+                className={`rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+                  readerMode === 'beginner'
+                    ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                Guided Study
+              </button>
+              <button
+                type="button"
+                onClick={() => setReaderMode('textbook')}
+                className={`rounded-md px-2 py-1.5 cursor-pointer transition-colors ${
+                  readerMode === 'textbook'
+                    ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                Practice &amp; Book
+              </button>
+            </div>
+          )}
+
           <p className="hidden lg:block px-2.5 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Chapter Contents
+            {data.beginnerGuide && readerMode === 'beginner'
+              ? `Beginner Guide (${completedBeginnerSections.length}/${BEGINNER_NAV_SECTIONS.length})`
+              : 'Chapter Contents'}
           </p>
-          <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
-            {NAV_SECTIONS.map((sec) => {
-              const active = activeSection === sec.id;
-              let countLabel = '';
-              if (sec.id === 'illustrations') countLabel = String(data.examples.length);
-              if (sec.id === 'exercise-a') countLabel = String(exercises.A.length);
-              if (sec.id === 'exercise-b') countLabel = String(exercises.B.length);
-              if (sec.id === 'exercise-c') countLabel = String(exercises.C.length);
-              if (sec.id === 'exercise-d') countLabel = String(exercises.D.length);
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  onClick={() => handleSelectSection(sec.id)}
-                  className={`flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer shrink-0 lg:w-full ${
-                    active
-                      ? `${book.accent.buttonBg} text-white font-semibold`
-                      : 'text-slate-700 hover:bg-stone-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <span className="lg:hidden">{sec.shortLabel}</span>
-                  <span className="hidden lg:inline truncate">{sec.label}</span>
-                  {countLabel && (
-                    <span
-                      className={`font-mono type-caption tabular-nums ${
-                        active ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      {countLabel}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+
+          {data.beginnerGuide && readerMode === 'beginner' ? (
+            <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+              {BEGINNER_NAV_SECTIONS.map((sec) => {
+                const active = beginnerSection === sec.id;
+                const done = completedBeginnerSections.includes(sec.id);
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => handleSelectBeginnerSection(sec.id)}
+                    className={`flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer shrink-0 lg:w-full ${
+                      active
+                        ? `${book.accent.buttonBg} text-white font-semibold`
+                        : 'text-slate-700 hover:bg-stone-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="lg:hidden">{sec.shortLabel}</span>
+                    <span className="hidden lg:inline truncate">{sec.label}</span>
+                    {done && (
+                      <CheckCircle2
+                        className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'}`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          ) : (
+            <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+              {NAV_SECTIONS.map((sec) => {
+                const active = activeSection === sec.id;
+                let countLabel = '';
+                if (sec.id === 'illustrations') countLabel = String(data.examples.length);
+                if (sec.id === 'exercise-a') countLabel = String(exercises.A.length);
+                if (sec.id === 'exercise-b') countLabel = String(exercises.B.length);
+                if (sec.id === 'exercise-c') countLabel = String(exercises.C.length);
+                if (sec.id === 'exercise-d') countLabel = String(exercises.D.length);
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    onClick={() => handleSelectSection(sec.id)}
+                    className={`flex items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors cursor-pointer shrink-0 lg:w-full ${
+                      active
+                        ? `${book.accent.buttonBg} text-white font-semibold`
+                        : 'text-slate-700 hover:bg-stone-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="lg:hidden">{sec.shortLabel}</span>
+                    <span className="hidden lg:inline truncate">{sec.label}</span>
+                    {countLabel && (
+                      <span
+                        className={`font-mono type-caption tabular-nums ${
+                          active ? 'text-white/85' : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {countLabel}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
 
           {/* Compact Chapter Stats */}
           <div className="hidden lg:block mt-6 pt-4 border-t border-stone-200/90 dark:border-slate-800 px-2 space-y-2 text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
@@ -711,8 +816,23 @@ export function TopicLessonView({
 
         {/* Paper Reading Canvas */}
         <main className="lg:col-span-9 p-4 sm:p-6 lg:p-8 space-y-6">
+          {/* BEGINNER-FIRST 10-SECTION READER (Pilot chapters) */}
+          {data.beginnerGuide && readerMode === 'beginner' && (
+            <BeginnerReaderPanel
+              topicId={data.topic.id}
+              guide={data.beginnerGuide}
+              activeSection={beginnerSection}
+              completedSections={completedBeginnerSections}
+              onSelectSection={handleSelectBeginnerSection}
+              onToggleSectionComplete={handleToggleBeginnerSectionComplete}
+              onJumpToExercise={(tab) => handleSelectSection(tab)}
+              accentButtonClass={`${book.accent.buttonBg} ${book.accent.buttonHover}`}
+              accentInkClass={book.accent.ink}
+            />
+          )}
+
           {/* 1. INTRODUCTION */}
-          {activeSection === 'intro' && (
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'intro' && (
             <div className="space-y-6 max-w-3xl">
               <section className="space-y-3">
                 <p className={`font-mono text-xs font-bold uppercase tracking-wider ${book.accent.ink}`}>
@@ -808,7 +928,7 @@ export function TopicLessonView({
           )}
 
           {/* 2. THEORY & CONCEPTS */}
-          {activeSection === 'theory' && (
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'theory' && (
             <div className="space-y-6 max-w-3xl">
               <div className="border-b border-stone-300/80 dark:border-slate-800 pb-3">
                 <p className={`font-mono text-xs font-bold uppercase tracking-wider ${book.accent.ink}`}>
@@ -904,7 +1024,7 @@ export function TopicLessonView({
           )}
 
           {/* 3. SOLVED ILLUSTRATIONS */}
-          {activeSection === 'illustrations' && (
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'illustrations' && (
             <div className="space-y-5 max-w-3xl">
               <div className="flex flex-col gap-3 border-b border-stone-300/80 dark:border-slate-800 pb-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
@@ -1041,7 +1161,7 @@ export function TopicLessonView({
           )}
 
           {/* 4. IMPORTANT SHORTCUTS AND EXAMINATION TECHNIQUES */}
-          {activeSection === 'shortcuts' && (
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'shortcuts' && (
             <div className="space-y-6 max-w-3xl">
               <div className="border-b border-stone-300/80 dark:border-slate-800 pb-3">
                 <p className={`font-mono text-xs font-bold uppercase tracking-wider ${CALLOUT_STYLES.shortcut.tag}`}>
@@ -1152,13 +1272,13 @@ export function TopicLessonView({
           )}
 
           {/* 5-8. EXERCISES A / B / C / D */}
-          {activeSection === 'exercise-a' && renderExerciseTab('A')}
-          {activeSection === 'exercise-b' && renderExerciseTab('B')}
-          {activeSection === 'exercise-c' && renderExerciseTab('C')}
-          {activeSection === 'exercise-d' && renderExerciseTab('D')}
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'exercise-a' && renderExerciseTab('A')}
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'exercise-b' && renderExerciseTab('B')}
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'exercise-c' && renderExerciseTab('C')}
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'exercise-d' && renderExerciseTab('D')}
 
           {/* 9. CHAPTER TEST */}
-          {activeSection === 'chapter-test' && (
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'chapter-test' && (
             <div className="space-y-5 max-w-3xl">
               <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -1382,7 +1502,7 @@ export function TopicLessonView({
           )}
 
           {/* 10. QUICK REVISION */}
-          {activeSection === 'revision' && (
+          {!(data.beginnerGuide && readerMode === 'beginner') && activeSection === 'revision' && (
             <div className="space-y-6 max-w-3xl">
               <div className="border-b border-stone-300/80 dark:border-slate-800 pb-3">
                 <p className={`font-mono text-xs font-bold uppercase tracking-wider ${book.accent.ink}`}>
@@ -1421,32 +1541,13 @@ export function TopicLessonView({
                 </div>
               )}
 
-              {/* Inline Concept Tutor */}
-              <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-                <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900 dark:text-slate-100">
-                  <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                  Ask AI Concept Tutor About This Chapter
-                </h3>
-                <form onSubmit={(e) => void handleAskTutor(e)} className="flex flex-col gap-2 sm:flex-row">
-                  <Input
-                    value={tutorQuestion}
-                    onChange={(e) => setTutorQuestion(e.target.value)}
-                    placeholder={`Ask a conceptual doubt about ${data.topic.name}...`}
-                    className="flex-1 bg-white dark:bg-slate-950"
-                  />
-                  <Button type="submit" size="sm" disabled={tutorLoading}>
-                    {tutorLoading ? 'Explaining...' : 'Ask Tutor'}
-                  </Button>
-                </form>
-                {tutorNotice && (
-                  <p className="text-xs text-amber-800 dark:text-amber-300">{tutorNotice}</p>
-                )}
-                {tutorReply && (
-                  <div className="rounded-lg bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-900/50 p-3.5 text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200">
-                    {tutorReply}
-                  </div>
-                )}
-              </div>
+              {/* Contextual AI Study Tutor (All 106 chapters) */}
+              <ContextualTutorPanel
+                topicId={data.topic.id}
+                topicName={data.topic.name}
+                sectionTitle="Quick Revision"
+                contextSnippet={data.lesson?.revisionRecommendations || data.topic.summary}
+              />
 
               {data.resources.length > 0 && (
                 <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2.5">
